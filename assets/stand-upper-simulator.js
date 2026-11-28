@@ -78,22 +78,21 @@ const SFX={
 
 /* ---------- Écrans ---------- */
 function menu(){
-  S={phase:"menu"}; root.classList.remove("end"); root.classList.add("scroll"); root.scrollTop=0;
+  // même ossature que l'écran de jeu : titre à la place du HUD, salles à la place de la salle de spectacle, carte de même taille
+  S={phase:"menu"}; root.classList.remove("end","scroll"); root.classList.add("home");
   root.innerHTML=`<h1>Stand-upper Simulator</h1>
-  <div class="menu">
-    <span class="lbl" style="text-align:center">Choisis ta salle</span>
+  <div class="rooms" aria-label="Choisis ta salle">
     ${PUBLICS.map((p,i)=>`<button class="pub" id="pub-${p.id}" data-i="${i}"><strong>${p.name}</strong><small>${p.desc}</small>${hardOf(p).length?`<em class="hard">${hardOf(p).length>1?"Angles difficiles":"Angle difficile"} : ${hardOf(p).map(k=>REG[k]).join(", ")}</em>`:""}</button>`).join("")}
-    <span class="lbl" style="text-align:center;margin-top:8px">Comment jouer</span>
-    <div class="swipe demo">${dirLabel("u",1)}${dirLabel("l",1)}<div class="card mini" id="democard"><span class="word" id="dword">Un mot</span><span class="tag" id="dtag"></span></div>${dirLabel("r",1)}${dirLabel("d",1)}</div>
-    <p>Un mot tombe. <b>Swipe</b> pour choisir l'angle de ta vanne, puis réussis le mini-jeu de cet angle.</p>
-  </div>`;
+  </div>
+  <div class="stage"><div class="swipe demo">${dirLabel("u",1)}${dirLabel("l",1)}<div class="card" id="democard"><span class="eyebrow">Exemple</span><span class="word" id="dword">Un mot</span><span class="tag" id="dtag"></span></div>${dirLabel("r",1)}${dirLabel("d",1)}</div></div>
+  <div class="hint">Swipe la carte pour choisir ton angle</div>`;
   root.querySelectorAll(".pub").forEach(b=>b.onclick=()=>{ ac(); start(PUBLICS[+b.dataset.i]); });
-  demoI=0; bindDemo();
+  demoI=0; sizeCard($("democard")); bindDemo();
 }
 function start(pub){
   S={phase:"swipe",pub,deck:shuffle(WORDS).slice(0,JOKES),i:0,score:0,combo:0,mood:50};
   const [lo,hi]={ehpad:[10,15],bar:[8,14],rh:[12,17]}[pub.id]; const occ=lo+Math.floor(Math.random()*(hi-lo+1));
-  S.seat=shuffle([...Array(20)].map((_,i)=>i<occ)); S.stand=[]; S.boos=0; S.ovs=0; S.results=[];
+  S.seat=shuffle([...Array(20)].map((_,i)=>i<occ)); S.stand=[]; S.boos=0; S.ovs=0; S.results=[]; S.punches=[];
   S.faces=idleFaces(); render();
 }
 /* ---------- Salle : 5 rangées de 4 chaises + micro ---------- */
@@ -149,7 +148,7 @@ function dirLabel(k,plain){ const w=plain?1:S.pub.w[k], c=w<=.5?"hate":""; const
   const txt=plain?REG[k]:`${REG[k]}${c==="hate"?" ✕ difficile":""}`;
   return k==="l"||k==="r" ? `<div class="dl ${k} ${c}"><b>${arrow}</b><span>${txt}</span></div>` : `<div class="dl ${k} ${c}">${arrow} ${txt}</div>`; }
 function render(){
-  root.classList.remove("scroll","end");
+  root.classList.remove("scroll","end","home");
   const [word]=S.deck[S.i];
   root.innerHTML=`
   <div class="hud"><span class="lbl">Ambiance</span><div class="meter"><i id="mood" style="width:${S.mood}%"></i></div></div>
@@ -164,7 +163,15 @@ function render(){
   <div class="hint" id="hint">Swipe la carte pour choisir ton angle</div>`;
   bindCard();
 }
-function bindCard(){ bindSwipe($("card"),$("tag"),()=>S.phase==="swipe",choose); }
+// taille de carte identique à l'accueil et en jeu : 3:4, la plus grande qui tient dans la scène, 300 px de haut max
+function sizeCard(card){
+  const sw=card&&card.parentElement, st=sw&&sw.parentElement; if(!st) return;
+  const lab=k=>{ const e=sw.querySelector(".dl."+k); return e?e.offsetHeight:0; }, side=k=>{ const e=sw.querySelector(".dl."+k); return e?e.offsetWidth:0; };
+  const gap=6, h=Math.min(300, st.clientHeight-lab("u")-lab("d")-2*gap), w=Math.min(h*3/4, st.clientWidth-side("l")-side("r")-2*gap);
+  const H=Math.max(80,Math.floor(Math.min(h,w*4/3))); card.style.height=H+"px"; card.style.width=Math.floor(H*3/4)+"px";
+}
+addEventListener("resize",()=>{ sizeCard($("card")); sizeCard($("democard")); });
+function bindCard(){ sizeCard($("card")); bindSwipe($("card"),$("tag"),()=>S.phase==="swipe",choose); }
 // swipe générique : onSwipe(direction) au-delà de 70 px, sinon la carte revient
 function bindSwipe(card,tag,can,onSwipe){
   let x0=0,y0=0,drag=false;
@@ -274,10 +281,10 @@ const GAMES={
     raf=requestAnimationFrame(draw);
     const end=()=>{ if(over) return; over=true; cancelAnimationFrame(raf);
       while(notes.length<n) notes.push(grade(tpls[notes.length],strokes[notes.length]||[]));
-      const avg=notes.reduce((a,b)=>a+b,0)/n; const obj=names.map((nm,i)=>notes[i]>=.35?SHAPE_ART[nm]:"un gribouillis").join(" et "), W=cap(def(word));
+      const avg=notes.reduce((a,b)=>a+b,0)/n; const objs=names.map((nm,i)=>notes[i]>=.35?SHAPE_ART[nm]:"un gribouillis"), obj=objs.length>1?objs.slice(0,-1).join(", ")+" et "+objs[objs.length-1]:objs[0], W=cap(def(word));
       const d=def(word), tpl=[`${W}, c'est comme ${obj}`,`${W} n'a rien à voir avec ${obj}`,`${W} est ${obj} avec un chapeau rigolo`,
         `On m'a dit ${que(d)} était ${obj}. Je ne l'ai jamais oublié`,`Sans ${obj}, ${d} ne serait rien`,
-        `Personne ne parle du lien entre ${d} et ${obj}. Moi si`,`${W} le matin, ${obj} le soir`];
+        ...(n===1?[`Personne ne parle du lien entre ${d} et ${obj}. Moi si`]:[`Personne ne parle du lien entre ${d}, ${obj}. Moi si`]),`${W} le matin, ${obj} le soir`];
       if(n===1){ const ok1=notes[0]>=.35, nm=ok1?names[0]:"gribouillis"; tpl.push(`Mon psy dit ${que(d)}, c'est ${poss(nm,ok1&&SHAPE_FEM.has(nm),"intérieur")}`); }
       PUNCH=pick(tpl)+(avg<.35?pick([", j'ai pas raison ?",", vous voyez ce que je veux dire ?","… Bon. Passons.",", c'était mieux dans ma tête"]):""); done(avg, `Ressemblance : ${Math.round(avg*100)} %`); };
     const toU=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left-ox)/side,(e.clientY-r.top-oy)/side];};
@@ -407,7 +414,7 @@ function finish(note,detail=""){
   if(r.pts>=150) S.combo++; else S.combo=0;
   const lm=[1,1.5,2][S.lvl];
   S.score+=Math.round(r.pts*lm*(1+Math.max(0,S.combo-1)*.5)); S.mood=clamp(S.mood+r.mood,0,100);
-  SFX[r.k](); setFaces(r.k); S.results[S.i]=r.k; const sg=$("sg"+S.i); if(sg) sg.className=r.k;
+  SFX[r.k](); setFaces(r.k); S.results[S.i]=r.k; S.punches[S.i]={word:S.deck[S.i][0],dir:S.dir,punch,k:r.k}; const sg=$("sg"+S.i); if(sg) sg.className=r.k;
   let crowd="";
   if(r.k==="boo"&&++S.boos%2===0){ const here=S.seat.filter(Boolean).length+S.stand.length; const n=leave(Math.max(3,Math.round(here*(.4+Math.random()*.2)))); crowd=`${n} spectateur·ices quittent la salle`; }
   if(r.k==="applause"&&++S.ovs%2===0){ join(); crowd=`Salle comble : ${S.stand.length} personnes debout au fond`; }
@@ -427,8 +434,22 @@ function nextJoke(){
 function updateMute(){ const b=$("mute"); if(!b) return; b.textContent=MUTED?"🔇":"🔊"; b.setAttribute("aria-label",MUTED?"Activer le son":"Couper le son"); b.setAttribute("aria-pressed",MUTED?"true":"false"); }
 $("mute").onclick=()=>{ MUTED=!MUTED; try{ localStorage.setItem("sus-muted",MUTED?"1":"0"); }catch(e){} if(MUTED&&AC) AC.suspend(); updateMute(); };
 updateMute();
+const KEMO={applause:"👏",laugh:"😂",awkward:"😬",crickets:"🦗",boo:"🍅"};
+const plain=h=>h.replace(/<br\s*\/?>/g," / ").replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim();
+// texte du set à partager : titre, réactions et punchs
+function setText(rank){
+  const lines=S.punches.map((p,i)=>`${i+1}. ${KEMO[p.k]} ${p.punch?plain(p.punch):"…"}`);
+  return `🎤 Mon set au ${S.pub.name} : ${rank}\n${S.results.map(k=>KEMO[k]).join("")}\n\n${lines.join("\n")}\n\nStand-upper Simulator : https://grdscrc.github.io/stand-upper-simulator.html`;
+}
+async function shareSet(rank){
+  const text=setText(rank), msg=$("shared");
+  const show=t=>{ msg.textContent=t; msg.hidden=false; };
+  try{ if(navigator.share){ await navigator.share({title:"Mon set de stand-up",text}); return; } }catch(e){ if(e&&e.name==="AbortError") return; }
+  try{ await navigator.clipboard.writeText(text); show("Set copié : colle-le où tu veux."); }
+  catch(e){ show("Copie impossible ici. Sélectionne le texte du set ci-dessus."); const d=document.querySelector(".setlist"); if(d) d.open=true; }
+}
 function end(){
-  root.classList.add("scroll"); root.scrollTop=0;
+  root.classList.remove("home"); root.classList.add("scroll"); root.scrollTop=0;
   S.phase="end"; const off=empty();
   const cnt=k=>S.results.filter(x=>x===k).length, ratio=(cnt("applause")*2+cnt("laugh"))/(2*JOKES);
   const [rank,sub]=off?["Salle vidée","Le public est parti avant la fin du set. Ça arrive aux meilleur·es."]
@@ -450,8 +471,11 @@ function end(){
     <div class="rank">${rank}</div><p class="sub">${sub}</p>
     <div class="pie"><svg viewBox="0 0 100 100" role="img" aria-label="Répartition des réactions">${pie}</svg><ul>${legend}</ul></div>
     <div class="set">${S.results.map(k=>`<i class="${k}"></i>`).join("")}</div>
-    <button class="big" id="again">Rejouer ce public</button><button class="pub" id="back"><strong>Changer de public</strong><small>Retour au choix de salle</small></button></div>`;
+    <details class="setlist"><summary>Ton set, vanne par vanne</summary><ol>${S.punches.map(p=>`<li><span class="k">${KEMO[p.k]}</span><span>${p.punch||"<em>(pas de punch)</em>"}</span></li>`).join("")}</ol></details>
+    <button class="big" id="share">Partager mon set</button><p class="shared" id="shared" hidden></p>
+    <button class="pub" id="again"><strong>Rejouer ce public</strong><small>Même salle, nouveaux mots</small></button><button class="pub" id="back"><strong>Changer de public</strong><small>Retour au choix de salle</small></button></div>`;
   const pub=S.pub; $("again").onclick=()=>start(pub); $("back").onclick=menu;
+  $("share").onclick=()=>shareSet(rank);
 }
 document.addEventListener("keydown",e=>{
   const ka={ArrowLeft:"l",ArrowRight:"r",ArrowUp:"u",ArrowDown:"d"}[e.key];
