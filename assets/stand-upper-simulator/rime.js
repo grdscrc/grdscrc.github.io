@@ -27,6 +27,9 @@ function stem(w){ const f=famOf(w), lw=w.toLowerCase(); const e=(RH_END[f]||[]).
 // un bon début et des leurres :
 // - un leurre ne forme jamais un mot connu avec la rime cherchée (v- est exclu pour -ante, à cause de « vente ») ;
 // - les débuts très courts (v-, p-, pl-…) ne servent que de bonne réponse : en leurre, ils formeraient trop souvent un vrai mot (pl- + i = pli).
+// mauvaise rime forcée : le début choisi + la terminaison écrite du bon mot (marath- pour « verre » → « maratherre »)
+function fakeRhyme(chosen,good){ const g=good.toLowerCase(); return stem(chosen).slice(0,-1)+g.slice(stem(good).length-1); }
+
 function pickOptions(rh,n,rng=Math.random){
   const sh=a=>{ a=[...a]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
   const good=sh(VALID[rh])[0], okStems=new Set(VALID[rh].map(stem)), bad=[], seen=new Set([stem(good)]);
@@ -45,7 +48,7 @@ if(typeof GAMES!=="undefined") GAMES.u=function(el,{lvl,speed,word,rh},done){
     const ok=i!=null&&opts[i]===good;
     const w2=i==null?"rien":opts[i];
     // deux vers : le setup finit le premier, la rime finit le second
-    const d=def(word), lw=(ART[word]??"")===""?word:low(word), iw=indef(w2), mw=i==null?"rien":low(w2);
+    const d=def(word), lw=(ART[word]??"")===""?word:low(word), iw=indef(w2), mw=i==null?"rien":fakeRhyme(w2,good);
     PUNCH=ok?`<span class="lyric">${pick([
         `Ô divine splendeur ${deDef(word)},<br>Tu as l'éclat ${deIndef(w2)} !`,
         `${word}, ${lw}, ${lw}…<br>N'es-tu que l'ombre ${deIndef(w2)} ?`,
@@ -55,11 +58,11 @@ if(typeof GAMES!=="undefined") GAMES.u=function(el,{lvl,speed,word,rh},done){
         `J'ai traversé les mers pour ${d},<br>Je n'ai trouvé ${que(iw)}`,
         `Qu'on grave dans le marbre ${d},<br>Pour l'éternité, ${iw}`,
         `Ô muse, chante ${d},<br>Chante aussi ${iw} !`])}</span>`
-      :wobbly(pick([`${word} tralala ${mw}`,`Non attendez… ${lw}… euh… ${mw} ?`,`J'ai vérifié : ${lw} rime avec ${mw}`,`C'est de la poésie : ${lw}… ${mw}`]));
+      :pick([`${word} tralala ${mw}`,`Non attendez… ${lw}… euh… ${mw} ?`,`J'ai vérifié : ${lw} rime avec ${mw}`,`C'est de la poésie : ${lw}… ${mw}`]);
     setTimeout(()=>done(ok?1:0, ok?"":`« ${opts[i]} » ne rimait pas`),700); };
   el.querySelectorAll(".opt").forEach(b=>b.onpointerdown=e=>{ e.preventDefault(); end(+b.dataset.i); });
   const kd=e=>{ const k=+e.key; if(k>=1&&k<=n) end(k-1); }; document.addEventListener("keydown",kd);
   return ()=>{ over=true; document.removeEventListener("keydown",kd); };
 };
 
-if(typeof module!=="undefined"&&module.exports) module.exports={RHYMES, VALID, RH_LABEL, famOf, stem, pickOptions};
+if(typeof module!=="undefined"&&module.exports) module.exports={RHYMES, VALID, RH_LABEL, famOf, stem, fakeRhyme, pickOptions};

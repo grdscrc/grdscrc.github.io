@@ -1,6 +1,6 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const { RHYMES, VALID, RH_LABEL, famOf, stem, pickOptions } = require('../assets/stand-upper-simulator/rime.js');
+const { RHYMES, VALID, RH_LABEL, famOf, stem, fakeRhyme, pickOptions } = require('../assets/stand-upper-simulator/rime.js');
 
 describe('stem', () => {
   test('removes the written rhyme ending, the longest one first', () => {
@@ -50,5 +50,13 @@ describe('pickOptions', () => {
       assert.equal(new Set(opts.map(stem)).size, opts.length);
       for (const o of opts) if (o !== good) assert.ok(stem(o).length > 3, `decoy ${o}`);
     }
+  });
+});
+
+describe('fakeRhyme', () => {
+  test('glues the chosen start to the written ending of the right word', () => {
+    assert.equal(fakeRhyme('Cochon', 'Verre'), 'cocherre');
+    assert.equal(fakeRhyme('Camion', 'Chapeau'), 'camieau');
+    assert.equal(fakeRhyme('Parking', 'Tante'), 'parkante');
   });
 });

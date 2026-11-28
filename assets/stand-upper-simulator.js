@@ -28,8 +28,6 @@ const SHAPE_ART={"spirale":"une spirale","étoile":"une étoile","cœur":"un cœ
 // objets vagues quand le dessin est raté : [avec article, nom, féminin]
 const VAGUE=[["un gribouillis","gribouillis",false],["un machin","machin",false],["un bidule","bidule",false],["une chose","chose",true],["une entité","entité",true]];
 const SHAPE_FEM=new Set(["spirale","étoile","vague","tasse"]);
-// raté : des lettres au hasard en majuscules
-const wobbly=t=>[...t].map(c=>/\p{Ll}/u.test(c)&&Math.random()<.35?c.toUpperCase():c).join("");
 const que=x=>vowel(x)?"qu'"+x:"que "+x;
 // « mon citron éternel » / « ma tortue éternelle »
 const poss=(w,fem,adj)=>{ if(w==="Afrique"){ fem=true; } const n=w==="Afrique"?w:low(w);
