@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Stand-upper Simulator</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Work+Sans:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Dancing+Script:wght@600&family=Work+Sans:wght@400;600;800&display=swap">
 <style>
 [hidden]{display:none!important}
 /* Layout: one-screen stage — spotlight over a curtain, HUD on top, card or mini-game in the spot, hint below */
@@ -74,6 +74,7 @@ h1{font-family:var(--display);font-weight:400;font-size:clamp(1.7rem,8vw,2.4rem)
 .react em{display:block;font-family:var(--body);font-style:normal;font-weight:600;font-size:.85rem;color:var(--ink);text-shadow:none;margin-top:6px}
 .react{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px;box-sizing:border-box;
   background:rgba(20,6,11,.9);border-radius:12px;pointer-events:none;z-index:4;text-align:center;animation:pop .45s ease-out forwards}
+.lyric{font-family:"Dancing Script","Brush Script MT",cursive;font-weight:600;font-size:1.45em;line-height:1.2}
 .react .rt{font-family:var(--display);font-weight:400;font-size:1.9rem;text-shadow:0 3px 0 rgba(0,0,0,.6)}
 .bubble{position:relative;margin:14px 0 22px;padding:14px 18px;max-width:min(100%,20em);background:var(--spot);color:#2a0d16;border:3px solid #2a0d16;border-radius:22px;
   font-weight:800;font-size:1.2rem;line-height:1.25;overflow-wrap:anywhere;box-shadow:0 8px 20px rgba(0,0,0,.5)}
@@ -184,6 +185,6 @@ button{font:inherit;cursor:pointer}
 <div id="app"><div class="wrap" id="root"></div></div>
 <button class="mute" id="mute" type="button" aria-label="Couper le son">🔊</button>
 
-<script src="./assets/stand-upper-simulator.js?v=2026-11-28k"></script>
+<script src="./assets/stand-upper-simulator.js?v=2026-11-28l"></script>
 </body>
 </html>

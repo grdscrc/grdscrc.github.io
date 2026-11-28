@@ -48,7 +48,11 @@ const deIndef=w=>w==="Afrique"?"de l'Afrique":"d'"+indef(w);
 const def=w=>{ const a=ART[w]??""; return a===""?w:a==="l'"?"l'"+low(w):a+" "+low(w); };
 const deDef=w=>{ const a=ART[w]??""; return a==="le"?"du "+low(w):a==="les"?"des "+low(w):a==="la"?"de la "+low(w):a==="l'"?"de l'"+low(w):(vowel(w)?"d'":"de ")+w; };
 const SHAPE_ART={"spirale":"une spirale","étoile":"une étoile","cœur":"un cœur","éclair":"un éclair","infini":"l'infini","vague":"une vague","triangle":"un triangle","tasse":"une tasse"};
+// objets vagues quand le dessin est raté : [avec article, nom, féminin]
+const VAGUE=[["un gribouillis","gribouillis",false],["un machin","machin",false],["un bidule","bidule",false],["une chose","chose",true],["une entité","entité",true]];
 const SHAPE_FEM=new Set(["spirale","étoile","vague","tasse"]);
+// raté : des lettres au hasard en majuscules
+const wobbly=t=>[...t].map(c=>/\p{Ll}/u.test(c)&&Math.random()<.35?c.toUpperCase():c).join("");
 const que=x=>vowel(x)?"qu'"+x:"que "+x;
 // « mon citron éternel » / « ma tortue éternelle »
 const poss=(w,fem,adj)=>{ if(w==="Afrique"){ fem=true; } const n=w==="Afrique"?w:low(w);
@@ -294,11 +298,11 @@ const GAMES={
     raf=requestAnimationFrame(draw);
     const end=()=>{ if(over) return; over=true; cancelAnimationFrame(raf);
       while(notes.length<n) notes.push(grade(tpls[notes.length],strokes[notes.length]||[]));
-      const avg=notes.reduce((a,b)=>a+b,0)/n; const objs=names.map((nm,i)=>notes[i]>=.35?SHAPE_ART[nm]:"un gribouillis"), obj=objs.length>1?objs.slice(0,-1).join(", ")+" et "+objs[objs.length-1]:objs[0], W=cap(def(word));
+      const avg=notes.reduce((a,b)=>a+b,0)/n; const objs=names.map((nm,i)=>notes[i]>=.35?SHAPE_ART[nm]:pick(VAGUE)[0]), obj=objs.length>1?objs.slice(0,-1).join(", ")+" et "+objs[objs.length-1]:objs[0], W=cap(def(word));
       const d=def(word), tpl=[`${W}, c'est comme ${obj}`,`${W} n'a rien à voir avec ${obj}`,`${W} est ${obj} avec un chapeau rigolo`,
         `On m'a dit ${que(d)} était ${obj}. Je ne l'ai jamais oublié`,`Sans ${obj}, ${d} ne serait rien`,
         ...(n===1?[`Personne ne parle du lien entre ${d} et ${obj}. Moi si`]:[`Personne ne parle du lien entre ${d}, ${obj}. Moi si`]),`${W} le matin, ${obj} le soir`];
-      if(n===1){ const ok1=notes[0]>=.35, nm=ok1?names[0]:"gribouillis"; tpl.push(`Mon psy dit ${que(d)}, c'est ${poss(nm,ok1&&SHAPE_FEM.has(nm),"intérieur")}`); }
+      if(n===1){ const ok1=notes[0]>=.35, v=objs[0], vg=VAGUE.find(x=>x[0]===v), nm=ok1?names[0]:vg[1]; tpl.push(`Mon psy dit ${que(d)}, c'est ${poss(nm,ok1?SHAPE_FEM.has(nm):vg[2],"intérieur")}`); }
       PUNCH=pick(tpl)+(avg<.35?pick([", j'ai pas raison ?",", vous voyez ce que je veux dire ?","… Bon. Passons.",", c'était mieux dans ma tête"]):""); done(avg, `Ressemblance : ${Math.round(avg*100)} %`); };
     const toU=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left-ox)/side,(e.clientY-r.top-oy)/side];};
     cv.onpointerdown=e=>{ if(over||memo) return; cv.setPointerCapture(e.pointerId); cur=[toU(e)]; };
@@ -363,7 +367,8 @@ const GAMES={
     raf=requestAnimationFrame(loop);
     let resolved=false;
     function resolve(){ if(resolved) return; resolved=true; setTimeout(()=>{ over=true; cancelAnimationFrame(raf);
-      const P=e=>PUNCH=pick([`${word} ${e}`,`${word}, si vous voyez ce que je veux dire ${e}`,`Ah, ${def(word)}… ${e}`,`Parlons ${deDef(word)} ${e}`]);
+      // réussi (🤤 ou 😏) : la blague dénonce ; raté : elle se moque
+      const P=e=>PUNCH=`(Blague sur ${def(word)} qui ${e==="🤤"||e==="😏"?"dénonce":"se moque"})`;
       if(scratch) return P("😈😈😈"),done(0,"Faute : la blanche est tombée dans un trou");
       if(!hitB) return P("😇"),done(0,"Aucune boule touchée : bide");
       if(lvl===0) return P(hitOff<.35?"🤤":"😏"),done(hitOff<.35?1:.7, hitOff<.35?"En plein centre !":"Touchée, de biais");
@@ -391,7 +396,7 @@ const GAMES={
       const w2=i==null?"rien":opts[i];
       // deux vers : le setup finit le premier, la rime finit le second
       const d=def(word), lw=(ART[word]??"")===""?word:low(word), iw=indef(w2), mw=i==null?"rien":low(w2);
-      PUNCH=ok?pick([
+      PUNCH=ok?`<span class="lyric">${pick([
           `Ô divine splendeur ${deDef(word)},<br>Tu as l'éclat ${deIndef(w2)} !`,
           `${word}, ${lw}, ${lw}…<br>N'es-tu que l'ombre ${deIndef(w2)} ?`,
           `À la gloire ${deDef(word)},<br>J'invoque le courroux ${deIndef(w2)}`,
@@ -399,8 +404,8 @@ const GAMES={
           `Le soir tombe sur ${d},<br>L'aube se lève sur ${iw}`,
           `J'ai traversé les mers pour ${d},<br>Je n'ai trouvé ${que(iw)}`,
           `Qu'on grave dans le marbre ${d},<br>Pour l'éternité, ${iw}`,
-          `Ô muse, chante ${d},<br>Chante aussi ${iw} !`])
-        :pick([`${word} tralala ${mw}`,`Non attendez… ${lw}… euh… ${mw} ?`,`J'ai vérifié : ${lw} rime avec ${mw}`,`C'est de la poésie : ${lw}… ${mw}`]);
+          `Ô muse, chante ${d},<br>Chante aussi ${iw} !`])}</span>`
+        :wobbly(pick([`${word} tralala ${mw}`,`Non attendez… ${lw}… euh… ${mw} ?`,`J'ai vérifié : ${lw} rime avec ${mw}`,`C'est de la poésie : ${lw}… ${mw}`]));
       setTimeout(()=>done(ok?1:0, ok?"":`« ${opts[i]} » ne rimait pas`),700); };
     el.querySelectorAll(".opt").forEach(b=>b.onpointerdown=e=>{ e.preventDefault(); end(+b.dataset.i); });
     const kd=e=>{ const k=+e.key; if(k>=1&&k<=n) end(k-1); }; document.addEventListener("keydown",kd);
