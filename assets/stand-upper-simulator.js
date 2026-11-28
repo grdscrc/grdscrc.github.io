@@ -78,17 +78,16 @@ const SFX={
 
 /* ---------- Écrans ---------- */
 function menu(){
-  S={phase:"menu"}; root.classList.remove("end"); root.classList.add("scroll"); root.scrollTop=0;
+  // même ossature que l'écran de jeu : titre à la place du HUD, salles à la place de la salle de spectacle, carte de même taille
+  S={phase:"menu"}; root.classList.remove("end","scroll"); root.classList.add("home");
   root.innerHTML=`<h1>Stand-upper Simulator</h1>
-  <div class="menu">
-    <span class="lbl" style="text-align:center">Choisis ta salle</span>
+  <div class="rooms" aria-label="Choisis ta salle">
     ${PUBLICS.map((p,i)=>`<button class="pub" id="pub-${p.id}" data-i="${i}"><strong>${p.name}</strong><small>${p.desc}</small>${hardOf(p).length?`<em class="hard">${hardOf(p).length>1?"Angles difficiles":"Angle difficile"} : ${hardOf(p).map(k=>REG[k]).join(", ")}</em>`:""}</button>`).join("")}
-    <span class="lbl" style="text-align:center;margin-top:8px">Comment jouer</span>
-    <div class="swipe demo">${dirLabel("u",1)}${dirLabel("l",1)}<div class="card mini" id="democard"><span class="word" id="dword">Un mot</span><span class="tag" id="dtag"></span></div>${dirLabel("r",1)}${dirLabel("d",1)}</div>
-    <p>Un mot tombe. <b>Swipe</b> pour choisir l'angle de ta vanne, puis réussis le mini-jeu de cet angle.</p>
-  </div>`;
+  </div>
+  <div class="stage"><div class="swipe demo">${dirLabel("u",1)}${dirLabel("l",1)}<div class="card" id="democard"><span class="eyebrow">Exemple</span><span class="word" id="dword">Un mot</span><span class="tag" id="dtag"></span></div>${dirLabel("r",1)}${dirLabel("d",1)}</div></div>
+  <div class="hint">Swipe la carte pour choisir ton angle</div>`;
   root.querySelectorAll(".pub").forEach(b=>b.onclick=()=>{ ac(); start(PUBLICS[+b.dataset.i]); });
-  demoI=0; bindDemo();
+  demoI=0; sizeCard($("democard")); bindDemo();
 }
 function start(pub){
   S={phase:"swipe",pub,deck:shuffle(WORDS).slice(0,JOKES),i:0,score:0,combo:0,mood:50};
@@ -149,7 +148,7 @@ function dirLabel(k,plain){ const w=plain?1:S.pub.w[k], c=w<=.5?"hate":""; const
   const txt=plain?REG[k]:`${REG[k]}${c==="hate"?" ✕ difficile":""}`;
   return k==="l"||k==="r" ? `<div class="dl ${k} ${c}"><b>${arrow}</b><span>${txt}</span></div>` : `<div class="dl ${k} ${c}">${arrow} ${txt}</div>`; }
 function render(){
-  root.classList.remove("scroll","end");
+  root.classList.remove("scroll","end","home");
   const [word]=S.deck[S.i];
   root.innerHTML=`
   <div class="hud"><span class="lbl">Ambiance</span><div class="meter"><i id="mood" style="width:${S.mood}%"></i></div></div>
@@ -164,7 +163,15 @@ function render(){
   <div class="hint" id="hint">Swipe la carte pour choisir ton angle</div>`;
   bindCard();
 }
-function bindCard(){ bindSwipe($("card"),$("tag"),()=>S.phase==="swipe",choose); }
+// taille de carte identique à l'accueil et en jeu : 3:4, la plus grande qui tient dans la scène, 300 px de haut max
+function sizeCard(card){
+  const sw=card&&card.parentElement, st=sw&&sw.parentElement; if(!st) return;
+  const lab=k=>{ const e=sw.querySelector(".dl."+k); return e?e.offsetHeight:0; }, side=k=>{ const e=sw.querySelector(".dl."+k); return e?e.offsetWidth:0; };
+  const gap=6, h=Math.min(300, st.clientHeight-lab("u")-lab("d")-2*gap), w=Math.min(h*3/4, st.clientWidth-side("l")-side("r")-2*gap);
+  const H=Math.max(80,Math.floor(Math.min(h,w*4/3))); card.style.height=H+"px"; card.style.width=Math.floor(H*3/4)+"px";
+}
+addEventListener("resize",()=>{ sizeCard($("card")); sizeCard($("democard")); });
+function bindCard(){ sizeCard($("card")); bindSwipe($("card"),$("tag"),()=>S.phase==="swipe",choose); }
 // swipe générique : onSwipe(direction) au-delà de 70 px, sinon la carte revient
 function bindSwipe(card,tag,can,onSwipe){
   let x0=0,y0=0,drag=false;
@@ -442,7 +449,7 @@ async function shareSet(rank){
   catch(e){ show("Copie impossible ici. Sélectionne le texte du set ci-dessus."); const d=document.querySelector(".setlist"); if(d) d.open=true; }
 }
 function end(){
-  root.classList.add("scroll"); root.scrollTop=0;
+  root.classList.remove("home"); root.classList.add("scroll"); root.scrollTop=0;
   S.phase="end"; const off=empty();
   const cnt=k=>S.results.filter(x=>x===k).length, ratio=(cnt("applause")*2+cnt("laugh"))/(2*JOKES);
   const [rank,sub]=off?["Salle vidée","Le public est parti avant la fin du set. Ça arrive aux meilleur·es."]
