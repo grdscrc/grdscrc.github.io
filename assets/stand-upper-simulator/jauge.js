@@ -9,6 +9,8 @@ function pauseOf(avgErr,avg){ return avgErr>1?"<br><br>":avgErr<-1?"":avg>=.6?"�
 // zones d'une jauge : 1️⃣ orange à gauche, 2️⃣ verte à droite (positions en fraction de la jauge)
 function newZones(rng=Math.random){ return {oc:.14+rng()*.2, ow:.16, gc:.62+rng()*.22, gw:.16}; }
 // appui dans une zone ?
+// « a », « a et b », « a, b et c »
+function joinPunches(ps){ return ps.length>1?ps.slice(0,-1).join(", ")+" et "+ps[ps.length-1]:ps[0]; }
 const inZone=(pos,c,w)=>Math.abs(pos-c)<=w/2;
 // résultat d'une jauge : t1 = position du 1er appui, t2 = position du 2e (au-delà de 1 si jamais tapé)
 // err = écart signé de la chute (négatif = trop tôt, positif = trop tard), en largeurs de demi-zone
@@ -48,11 +50,15 @@ if(typeof GAMES!=="undefined") GAMES.l=function(el,{lvl,speed,word},done){
     if(k<n){ const nb=$("bar"+k); nb.classList.remove("next"); nb.classList.add("now");
       const b=$("go"); b.textContent="Jauge suivante 🥁"; b.hidden=false; hint.textContent="Jauge suivante : appuie sur le bouton"; return; }
     over=true; document.removeEventListener("keydown",kd);
-    const avg=res.reduce((a,r)=>a+r.note,0)/n, e=res.reduce((a,r)=>a+r.err,0)/n, pause=pauseOf(e,avg), q=pick(QUALS);
-    PUNCH=pause==="… "?pick([`${word}… ${q}`,`${word}. Bon. … ${q}`,`J'ai essayé ${def(word)}… ${q}`,`${word}… ${q}, sans plus`]):`${word}${pause}${q}`;
+    const avg=res.reduce((a,r)=>a+r.note,0)/n;
+    if(n===1){ const pause=pauseOf(res[0].err,res[0].note), q=pick(QUALS);
+      PUNCH=pause==="… "?pick([`${word}… ${q}`,`${word}. Bon. … ${q}`,`J'ai essayé ${def(word)}… ${q}`,`${word}… ${q}, sans plus`]):`${word}${pause}${q}`; }
+    else { // une punch par jauge, chacune avec sa pause : « Pigeon… top, pigeon… moyen et pigeon dispensable »
+      const lw=(ART[word]??"")===""?word:low(word), qs=shuffle(QUALS).slice(0,n);
+      PUNCH=joinPunches(res.map((r,i)=>`${i?lw:word}${pauseOf(r.err,r.note)}${qs[i]}`)); }
     setTimeout(()=>done(avg, n>1?`${n} jauges, précision ${Math.round(avg*100)} %`:t2>=END?"Chute ratée : la flèche est passée":""),450); }
   $("go").onclick=go;
   return ()=>{ over=true; cancelAnimationFrame(raf); listen(false); document.removeEventListener("keydown",kd); };
 };
 
-if(typeof module!=="undefined"&&module.exports) module.exports={gaugeNote, pauseOf, newZones, gaugeResult};
+if(typeof module!=="undefined"&&module.exports) module.exports={gaugeNote, pauseOf, newZones, gaugeResult, joinPunches};

@@ -1,6 +1,6 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const { gaugeNote, pauseOf, newZones, gaugeResult } = require('../assets/stand-upper-simulator/jauge.js');
+const { gaugeNote, pauseOf, newZones, gaugeResult, joinPunches } = require('../assets/stand-upper-simulator/jauge.js');
 
 describe('gaugeNote', () => {
   test('is perfect at the centre of the zone and decreases with distance', () => {
@@ -55,5 +55,13 @@ describe('gaugeResult', () => {
     const r = gaugeResult(1.04, 1.04, z);
     assert.ok(r.note < 0.35);
     assert.deepEqual([r.ok1, r.ok2], [false, false]);
+  });
+});
+
+describe('joinPunches', () => {
+  test('one punch per gauge, separated by a comma then "et"', () => {
+    assert.equal(joinPunches(['Pigeon… top']), 'Pigeon… top');
+    assert.equal(joinPunches(['Pigeon… top', 'pigeon… moyen']), 'Pigeon… top et pigeon… moyen');
+    assert.equal(joinPunches(['Pigeon… top', 'pigeon… moyen', 'pigeondispensable']), 'Pigeon… top, pigeon… moyen et pigeondispensable');
   });
 });
