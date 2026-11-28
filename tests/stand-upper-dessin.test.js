@@ -1,6 +1,6 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const { poly, SHAPES, normShape, gradeStroke, joinObjects } = require('../assets/stand-upper-simulator/absurde.js');
+const { poly, SHAPES, normShape, gradeStroke, joinObjects } = require('../assets/stand-upper-simulator/dessin.js');
 
 const sample = (f, n = 80) => [...Array(n)].map((_, i) => f(i / (n - 1)));
 

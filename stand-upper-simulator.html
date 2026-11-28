@@ -49,7 +49,15 @@ h1{font-family:var(--display);font-weight:400;font-size:clamp(1.7rem,8vw,2.4rem)
 .bar{position:relative;width:100%;height:50px;border-radius:10px;background:rgba(0,0,0,.55);border:2px solid rgba(255,255,255,.25);overflow:hidden}
 .zone{position:absolute;top:0;bottom:0}
 .zone.p{background:rgba(94,224,138,.35);border-left:2px solid var(--good);border-right:2px solid var(--good)}
-.zone.a{background:rgba(255,194,61,.4);border-left:2px solid var(--gold);border-right:2px solid var(--gold)}
+.zone.a{background:rgba(255,140,40,.45);border-left:2px solid #ff8c28;border-right:2px solid #ff8c28}
+.zone b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-weight:400;font-size:1.3rem;line-height:1}
+.gauges{display:flex;flex-direction:column;gap:10px}
+.gauges .bar{height:clamp(40px,6.5vh,52px);transition:opacity .2s,box-shadow .2s,border-color .2s}
+.gauges .bar.next{opacity:.3}
+.gauges .bar.now{border-color:var(--gold);box-shadow:0 0 14px rgba(255,194,61,.55)}
+.gauges .bar.done{opacity:.75}
+.arrow{position:absolute;top:50%;left:0;transform:translate(-50%,-50%);font-size:1.6rem;line-height:1;pointer-events:none;z-index:2}
+.drum.small{font-size:3rem}
 .fill{position:absolute;left:0;top:0;bottom:0;background:rgba(251,238,228,.12)}
 .cursor{position:absolute;top:-4px;bottom:-4px;width:6px;margin-left:-3px;background:var(--ink);border-radius:3px;box-shadow:0 0 10px var(--ink)}
 .legend{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
@@ -185,10 +193,10 @@ button{font:inherit;cursor:pointer}
 <div id="app"><div class="wrap" id="root"></div></div>
 <button class="mute" id="mute" type="button" aria-label="Couper le son">🔊</button>
 
-<script src="./assets/stand-upper-simulator.js?v=2026-11-29a"></script>
-<script src="./assets/stand-upper-simulator/pince-sans-rire.js?v=2026-11-29a"></script>
-<script src="./assets/stand-upper-simulator/lyrique.js?v=2026-11-29a"></script>
-<script src="./assets/stand-upper-simulator/absurde.js?v=2026-11-29a"></script>
-<script src="./assets/stand-upper-simulator/trash.js?v=2026-11-29a"></script>
+<script src="./assets/stand-upper-simulator.js?v=2026-11-29b"></script>
+<script src="./assets/stand-upper-simulator/jauge.js?v=2026-11-29b"></script>
+<script src="./assets/stand-upper-simulator/rime.js?v=2026-11-29b"></script>
+<script src="./assets/stand-upper-simulator/dessin.js?v=2026-11-29b"></script>
+<script src="./assets/stand-upper-simulator/billiard.js?v=2026-11-29b"></script>
 </body>
 </html>

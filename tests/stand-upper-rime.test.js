@@ -1,6 +1,6 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const { RHYMES, VALID, RH_LABEL, famOf, stem, pickOptions } = require('../assets/stand-upper-simulator/lyrique.js');
+const { RHYMES, VALID, RH_LABEL, famOf, stem, pickOptions } = require('../assets/stand-upper-simulator/rime.js');
 
 describe('stem', () => {
   test('removes the written rhyme ending, the longest one first', () => {

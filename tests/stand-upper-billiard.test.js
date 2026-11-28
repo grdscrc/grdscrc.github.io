@@ -1,6 +1,6 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const { billiardOutcome } = require('../assets/stand-upper-simulator/trash.js');
+const { billiardOutcome } = require('../assets/stand-upper-simulator/billiard.js');
 
 describe('billiardOutcome', () => {
   test('a foul or a miss is always a flop', () => {
