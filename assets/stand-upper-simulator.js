@@ -30,12 +30,15 @@ const JOKES = 8;
 const RH_END={er:["erre","ère","aire"],ette:["ette"],o:["eau","o"],on:["on"],i:["is","i"],a:["at","a"],e:["ée","ez","é"],
   ique:["ique"],iste:["iste","ste"],ing:["ing"],u:["ue"],ante:["ante","enthe","ente"]};
 const RH_LABEL={er:"-ère",ette:"-ette",o:"-o",on:"-on",i:"-i",a:"-a",e:"-é",ique:"-ique",iste:"-iste",ing:"-ing",u:"-ue",ante:"-ante"};
-const famOf=w=>Object.keys(RHYMES).find(k=>RHYMES[k].includes(w));
+// mots en plus, pour que les débuts courts servent à plusieurs rimes (v- : verre, vente, veau, vue…)
+const EXTRA={ante:["Vente"],o:["Veau","Peau"],u:["Vue","Mue"],on:["Bon"],e:["Gué"]};
+const VALID=Object.fromEntries(Object.keys(RHYMES).map(k=>[k,[...RHYMES[k],...(EXTRA[k]||[])]]));
+const famOf=w=>Object.keys(VALID).find(k=>VALID[k].includes(w));
 function stem(w){ const f=famOf(w), lw=w.toLowerCase(); const e=(RH_END[f]||[]).filter(x=>lw.endsWith(x)).sort((a,b)=>b.length-a.length)[0]; return (e?lw.slice(0,lw.length-e.length):lw)+"-"; }
 
 let S = {}, PUNCH = "";
 /* ---------- Articles ---------- */
-const FEM=new Set(["Guerre","Cuillère","Sorcière","Baguette","Chaussette","Raquette","Crevette","Fourchette","Trompette","Souris","Pizza","Tombola",
+const FEM=new Set(["Vente","Peau","Vue","Mue","Guerre","Cuillère","Sorcière","Baguette","Chaussette","Raquette","Crevette","Fourchette","Trompette","Souris","Pizza","Tombola",
   "Purée","Épée","Fusée","Musique","Panique","Brique","Bique","Piste","Liste","Tortue","Laitue","Statue","Massue","Verrue","Tante","Menthe","Attente","Pente","Plante"]);
 const ART={"Belle-mère":"la","Grand-père":"le","Trottinette":"la","Raclette":"la","Impôts":"les","Pigeon":"le","Marathon":"le","Lundi":"le","Mamie":"",
   "Wi-Fi":"le","Ikea":"","Opéra":"l'","Chat":"le","Poney":"le","Moustique":"le","Dentiste":"le","Camping":"le","Barbecue":"le","Brocante":"la","Tinder":""};
@@ -374,8 +377,10 @@ const GAMES={
 
   // Absurde : 2, 4 ou 6 mots, un seul rime avec le setup
   u(el,{lvl,speed,word,rh},done){
-    const n=[2,4,6][lvl], good=pick(RHYMES[rh]), bad=[], seen=new Set([stem(good)]);
-    for(const k of shuffle(Object.keys(RHYMES).filter(k=>k!==rh))){ if(bad.length>=n-1) break; const c=shuffle(RHYMES[k]).find(w=>!seen.has(stem(w))); if(c){ bad.push(c); seen.add(stem(c)); } }
+    // les débuts très courts (v-, p-, pl-…) ne servent que de bonne réponse : en leurre, ils formeraient trop souvent un vrai mot (pl- + i = pli)
+    // un leurre ne doit jamais former, avec la rime cherchée, un mot connu (v- est exclu pour -ante, à cause de « vente »)
+    const n=[2,4,6][lvl], good=pick(VALID[rh]), okStems=new Set(VALID[rh].map(stem)), bad=[], seen=new Set([stem(good)]);
+    for(const k of shuffle(Object.keys(VALID).filter(k=>k!==rh))){ if(bad.length>=n-1) break; const c=shuffle(VALID[k]).find(w=>!seen.has(stem(w))&&!okStems.has(stem(w))&&stem(w).length>3); if(c){ bad.push(c); seen.add(stem(c)); } }
     const opts=shuffle([good,...bad]); let over=false;
     el.innerHTML=`<div class="gtitle">Trouve le début du mot qui rime en ${RH_LABEL[rh]}</div><div class="setup">${word}… 🎵</div>
       <div class="opts">${opts.map((o,i)=>`<button class="opt" id="opt-${i}" data-i="${i}">${stem(o)}</button>`).join("")}</div>`;
