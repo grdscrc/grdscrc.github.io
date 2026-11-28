@@ -26,6 +26,12 @@ const WORDS = [["Belle-mère","l","er"],["Grand-père","u","er"],["Trottinette",
  ["Chat","d","a"],["Poney","r","e"],["Moustique","d","ique"],["Dentiste","d","iste"],["Camping","d","ing"],["Barbecue","d","u"],
  ["Brocante","u","ante"],["Tinder","d","er"]];
 const JOKES = 8;
+// terminaisons écrites de chaque famille de rimes (la plus longue qui correspond est retirée)
+const RH_END={er:["erre","ère","aire"],ette:["ette"],o:["eau","o"],on:["on"],i:["is","i"],a:["at","a"],e:["ée","ez","é"],
+  ique:["ique"],iste:["iste","ste"],ing:["ing"],u:["ue"],ante:["ante","enthe","ente"]};
+const RH_LABEL={er:"-ère",ette:"-ette",o:"-o",on:"-on",i:"-i",a:"-a",e:"-é",ique:"-ique",iste:"-iste",ing:"-ing",u:"-ue",ante:"-ante"};
+const famOf=w=>Object.keys(RHYMES).find(k=>RHYMES[k].includes(w));
+function stem(w){ const f=famOf(w), lw=w.toLowerCase(); const e=(RH_END[f]||[]).filter(x=>lw.endsWith(x)).sort((a,b)=>b.length-a.length)[0]; return (e?lw.slice(0,lw.length-e.length):lw)+"-"; }
 
 let S = {}, PUNCH = "";
 /* ---------- Articles ---------- */
@@ -219,24 +225,28 @@ const GAMES={
       el.innerHTML=`<div class="drum" id="drum">🥁</div>${n>1?`<div class="gtitle">Jauge ${k+1}/${n}</div>`:""}
         <div class="legend"><span>← …Tss ! (chute)</span><span>Ba-dum (pause) →</span></div>
         <div class="bar"><div class="fill" id="gf"></div><div class="zone a" style="left:${(ac0-aw/2)*100}%;width:${aw*100}%"></div>
-        <div class="zone p" style="left:${(tc-tw/2)*100}%;width:${tw*100}%"></div><div class="cursor" id="gc"></div></div>`;
-      hint.textContent="Tape « Ba-dum » quand le curseur est dans la zone verte";
-      let phase="power",pos=0,power=0,last=performance.now(),raf,over=false; const v=1.05*speed;
+        <div class="zone p" style="left:${(tc-tw/2)*100}%;width:${tw*100}%"></div><div class="cursor" id="gc"></div></div>
+        <button class="big" id="go" type="button">${k===0?"Lancer le roulement":"Jauge suivante"} 🥁</button>`;
+      hint.textContent="Appuie sur le bouton, puis tape « Ba-dum » quand le curseur est dans la zone verte";
+      let phase="wait",pos=0,power=0,last=performance.now(),raf,over=false; const v=1.05*speed;
       const endG=acc=>{ if(over) return; over=true; cancelAnimationFrame(raf); off();
         const pd=Math.abs(power-tc)/(tw/2), ad=Math.abs(acc-ac0)/(aw/2); notes.push((q(pd)+q(ad))/2); errs.push((power-tc)/(tw/2)); k++;
         if(k<n) setTimeout(gauge,350); else { const avg=notes.reduce((a,b)=>a+b,0)/n, e=errs.reduce((a,b)=>a+b,0)/n;
           const pause=e>1?"<br><br>":e<-1?"":avg>=.6?"… ":" "; const q=pick(QUALS);
           PUNCH=pause==="… "?pick([`${word}… ${q}`,`${word}. Bon. … ${q}`,`J'ai essayé ${def(word)}… ${q}`,`${word}… ${q}, sans plus`]):`${word}${pause}${q}`; done(avg, n>1?`${n} jauges, précision ${Math.round(avg*100)} %`:power>=.99?"Pause interminable…":""); } };
       const hit=()=>{ const d=$("drum"); d.classList.remove("hit"); void d.offsetWidth; d.classList.add("hit"); };
-      const tap=()=>{ if(over) return; hit(); if(phase==="power"){ power=pos; phase="back"; SFX.badum(); $("drum").textContent="🥁…"; $("gf").style.width=(power*100)+"%"; hint.textContent="…et tape « Tss ! » sur la zone dorée"; } else { SFX.tss(); $("drum").textContent="🥁💥"; endG(pos); } };
+      const tap=()=>{ if(over||phase==="wait") return; hit(); if(phase==="power"){ power=pos; phase="back"; SFX.badum(); $("drum").textContent="🥁…"; $("gf").style.width=(power*100)+"%"; hint.textContent="…et tape « Tss ! » sur la zone dorée"; } else { SFX.tss(); $("drum").textContent="🥁💥"; endG(pos); } };
       const loop=now=>{ const dt=(now-last)/1000; last=now;
         if(phase==="power"){ pos+=v*dt; if(pos>=1){ pos=1; power=1; phase="back"; $("gf").style.width="100%"; hint.textContent="Trop long ! Rattrape la chute"; } }
         else { pos-=v*1.35*dt; if(pos<=-.04){ endG(-.04); return; } }
         $("gc").style.left=(clamp(pos,0,1)*100)+"%"; raf=requestAnimationFrame(loop); };
-      raf=requestAnimationFrame(loop);
       const pd=e=>{ e.preventDefault(); tap(); }, kd=e=>{ if(e.key===" "||e.key==="Enter"){ e.preventDefault(); tap(); } };
-      const off=()=>{ document.removeEventListener("pointerdown",pd); document.removeEventListener("keydown",kd); };
-      setTimeout(()=>{ if(!over){ document.addEventListener("pointerdown",pd); document.addEventListener("keydown",kd); } },60);
+      const off=()=>{ document.removeEventListener("pointerdown",pd); document.removeEventListener("keydown",kd); document.removeEventListener("keydown",kgo); };
+      const go=()=>{ if(phase!=="wait"||over) return; const b=$("go"); if(b) b.remove(); phase="power"; hint.textContent="Tape « Ba-dum » quand le curseur est dans la zone verte";
+        last=performance.now(); raf=requestAnimationFrame(loop);
+        setTimeout(()=>{ if(!over){ document.addEventListener("pointerdown",pd); document.addEventListener("keydown",kd); } },60); };
+      const kgo=e=>{ if(phase==="wait"&&(e.key===" "||e.key==="Enter")){ e.preventDefault(); go(); } };
+      $("go").onclick=go; document.addEventListener("keydown",kgo);
       stop=()=>{ over=true; cancelAnimationFrame(raf); off(); };
     };
     gauge();
@@ -256,10 +266,10 @@ const GAMES={
       "tasse":poly([[.1,.2],[.16,.84],[.58,.84],[.62,.66],[.76,.72],[.9,.64],[.93,.48],[.86,.36],[.74,.34],[.64,.4],[.66,.2]]),
     };
     const n=lvl+1, names=shuffle(Object.keys(SH)).slice(0,n), tpls=names.map(nm=>[...Array(80)].map((_,i)=>SH[nm](i/79)));
-    el.innerHTML=`<div class="gtitle" id="gt">✍️ Mémorise ${n>1?`ces ${n} symboles`:"ce symbole"}…</div><canvas id="cv"></canvas><div class="timer"><i id="tm"></i></div>`;
+    el.innerHTML=`<div class="gtitle" id="gt">✍️ Mémorise ${n>1?`ces ${n} symboles`:"ce symbole"}…</div><canvas id="cv"></canvas>`;
     $("hint").textContent=n>1?"Ils vont disparaître : redessine-les dans l'ordre, un trait chacun":"Il va disparaître : redessine-le de mémoire, d'un seul trait";
     const cv=$("cv"),ctx=cv.getContext("2d"),dpr=devicePixelRatio||1; fitCanvas(cv,1); const W=cv.clientWidth,H=cv.clientHeight; cv.width=W*dpr; cv.height=H*dpr; ctx.scale(dpr,dpr);
-    const M=1+.4*(n-1), T=(3.6*n)/speed, tol=.1;
+    const M=1+.4*(n-1), tol=.1;
     const stroke=(pts,X,Y,S,col,lw)=>{ ctx.strokeStyle=col; ctx.lineWidth=lw; ctx.beginPath(); pts.forEach((p,i)=>{const x=X+p[0]*S,y=Y+p[1]*S; i?ctx.lineTo(x,y):ctx.moveTo(x,y);}); ctx.stroke(); };
     const side=Math.min(W,H)*.92, ox=(W-side)/2, oy=(H-side)/2;
     const strokes=[], notes=[]; let cur=null,over=false,memo=true,t0=performance.now(),raf;
@@ -271,11 +281,11 @@ const GAMES={
     const draw=now=>{ const el2=(now-t0)/1000; ctx.clearRect(0,0,W,H); ctx.lineCap=ctx.lineJoin="round";
       if(el2<M){ const cell=Math.min(W/n,H)*.9; tpls.forEach((tp,i)=>{ const X=(W/n)*i+(W/n-cell)/2, Y=(H-cell)/2; stroke(tp,X,Y,cell,"#ffc23d",n>1?7:10);
           if(n>1){ ctx.fillStyle="#fbeee4"; ctx.font="bold 16px system-ui"; ctx.textAlign="center"; ctx.fillText(i+1,X+cell/2,Y+cell+4); } });
-        $("tm").style.width=clamp(100-el2/M*100,0,100)+"%"; }
+      }
       else { if(memo){ memo=false; SFX.tick(); label(); }
         if(n>1){ const cell=Math.min(W/n,H)*.9; for(let i=0;i<n;i++){ const X=(W/n)*i+(W/n-cell)/2, Y=(H-cell)/2; ctx.fillStyle=i<strokes.length?"rgba(251,238,228,.3)":i===strokes.length?"#ffc23d":"#fbeee4"; ctx.font="bold 16px system-ui"; ctx.textAlign="center"; ctx.fillText(i+1,X+cell/2,Y+cell+4); } }
         strokes.forEach(s=>stroke(s,ox,oy,side,"rgba(251,238,228,.25)",5)); if(cur) stroke(cur,ox,oy,side,"#fbeee4",6);
-        const e2=el2-M; $("tm").style.width=clamp(100-e2/T*100,0,100)+"%"; if(e2>=T){ end(); return; } }
+      }
       raf=requestAnimationFrame(draw); };
     const label=()=>{ $("gt").textContent=n>1?`🎤 Symbole ${strokes.length+1}/${n}`:"🎤 À toi ! Redessine-le"; };
     raf=requestAnimationFrame(draw);
@@ -300,7 +310,7 @@ const GAMES={
     const titles=["🎱 Touche la boule","🎱 Vise la 8 !","🎱 Empoche une boule !"];
     const hints=["Tape pour tirer quand la visée est bonne. En plein centre = ovation",
       "Boule colorée = rires, la 8 = ovation, rien = bide","Fais tomber une boule dans un trou de coin"];
-    el.innerHTML=`<div class="gtitle">${titles[lvl]}</div><canvas id="cv"></canvas><div class="timer"><i id="tm"></i></div>`;
+    el.innerHTML=`<div class="gtitle">${titles[lvl]}</div><canvas id="cv"></canvas>`;
     $("hint").textContent=hints[lvl];
     const cv=$("cv"),ctx=cv.getContext("2d"),dpr=devicePixelRatio||1; fitCanvas(cv,4/5); const W=cv.clientWidth,H=cv.clientHeight; cv.width=W*dpr; cv.height=H*dpr; ctx.scale(dpr,dpr);
     const u=W/320, R=16*u, r=10*u, B=6*u, P=42*u, L={x:W/2,y:H-24*u};
@@ -312,7 +322,7 @@ const GAMES={
     else balls=[{n:5,c:"#f77f00",x:rx(W*.12),y:H*(.3+Math.random()*.2)}];
     const pockets=lvl===2?[[B,B],[W-B,B],[B,H-B],[W-B,H-B]]:[];
     balls.forEach(b=>{b.vx=0;b.vy=0;});
-    let scratch=false,tShot=0,aim=null,cue=null,shot=false,over=false,hitB=null,hitOff=1,potted=false,tHit=0,t0=performance.now(),raf,last=t0; const T=5/speed;
+    let scratch=false,tShot=0,aim=null,cue=null,shot=false,over=false,hitB=null,hitOff=1,potted=false,tHit=0,t0=performance.now(),raf,last=t0;
     const ball=(x,y,rad,col,n)=>{ ctx.fillStyle=col; ctx.beginPath(); ctx.arc(x,y,rad,0,7); ctx.fill();
       if(n){ ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(x,y,rad*.48,0,7); ctx.fill(); ctx.fillStyle="#111"; ctx.font=`bold ${rad*.7}px system-ui`; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(n,x,y+1); }
       ctx.fillStyle="rgba(255,255,255,.35)"; ctx.beginPath(); ctx.arc(x-rad*.35,y-rad*.4,rad*.22,0,7); ctx.fill(); };
@@ -346,7 +356,6 @@ const GAMES={
           ball(cue.x,cue.y,r,"#f5f5f0");
           if(!hitB&&(Math.hypot(cue.vx,cue.vy)<60*u||now-tShot>2500)) resolve(); } }
       if(lvl===2&&hitB&&!potted&&(now-tHit>3500||(hitB.vx===0&&hitB.vy===0&&now-tHit>300))) resolve();
-      if(!shot){ $("tm").style.width=clamp(100-(now-t0)/1000/T*100,0,100)+"%"; if((now-t0)/1000>=T){ over=true; PUNCH=pick([`${word} 😇`,`Ah, ${def(word)}… 😇`]); done(0,"Tu as hésité, ils t'ont oublié"); return; } }
       if(over) return; raf=requestAnimationFrame(loop); };
     raf=requestAnimationFrame(loop);
     let resolved=false;
@@ -365,13 +374,14 @@ const GAMES={
 
   // Absurde : 2, 4 ou 6 mots, un seul rime avec le setup
   u(el,{lvl,speed,word,rh},done){
-    const n=[2,4,6][lvl], good=pick(RHYMES[rh]), bad=shuffle(Object.keys(RHYMES).filter(k=>k!==rh)).slice(0,n-1).map(k=>pick(RHYMES[k]));
-    const opts=shuffle([good,...bad]); const T=(2.4+.4*lvl)/speed; let over=false,raf,t0=performance.now();
-    el.innerHTML=`<div class="gtitle">🤪 Lequel rime ?</div><div class="setup">${word}… 🎵</div><div class="timer"><i id="tm"></i></div>
-      <div class="opts">${opts.map((o,i)=>`<button class="opt" id="opt-${i}" data-i="${i}">${o}</button>`).join("")}</div>`;
-    $("hint").textContent=`Un seul mot rime. Touche-le vite (touches 1-${n})`;
-    const end=i=>{ if(over) return; over=true; cancelAnimationFrame(raf); const el2=(performance.now()-t0)/1000;
-      el.querySelectorAll(".opt").forEach((b,j)=>{ if(opts[j]===good) b.classList.add("ok"); else if(j===i) b.classList.add("ko"); });
+    const n=[2,4,6][lvl], good=pick(RHYMES[rh]), bad=[], seen=new Set([stem(good)]);
+    for(const k of shuffle(Object.keys(RHYMES).filter(k=>k!==rh))){ if(bad.length>=n-1) break; const c=shuffle(RHYMES[k]).find(w=>!seen.has(stem(w))); if(c){ bad.push(c); seen.add(stem(c)); } }
+    const opts=shuffle([good,...bad]); let over=false;
+    el.innerHTML=`<div class="gtitle">Trouve le début du mot qui rime en ${RH_LABEL[rh]}</div><div class="setup">${word}… 🎵</div>
+      <div class="opts">${opts.map((o,i)=>`<button class="opt" id="opt-${i}" data-i="${i}">${stem(o)}</button>`).join("")}</div>`;
+    $("hint").textContent=`Un seul début forme un mot qui rime (touches 1-${n})`;
+    const end=i=>{ if(over) return; over=true;
+      el.querySelectorAll(".opt").forEach((b,j)=>{ if(opts[j]===good){ b.classList.add("ok"); b.textContent=good; } else if(j===i){ b.classList.add("ko"); b.textContent=opts[j]; } });
       const ok=i!=null&&opts[i]===good;
       const w2=i==null?"rien":opts[i];
       // deux vers : le setup finit le premier, la rime finit le second
@@ -386,12 +396,10 @@ const GAMES={
           `Qu'on grave dans le marbre ${d},<br>Pour l'éternité, ${iw}`,
           `Ô muse, chante ${d},<br>Chante aussi ${iw} !`])
         :pick([`${word} tralala ${mw}`,`Non attendez… ${lw}… euh… ${mw} ?`,`J'ai vérifié : ${lw} rime avec ${mw}`,`C'est de la poésie : ${lw}… ${mw}`]);
-      setTimeout(()=>done(ok?(el2/T<.4?1:.7):0, ok?"":i==null?"Trop lent, le silence s'installe":`« ${opts[i]} » ne rimait pas`),350); };
+      setTimeout(()=>done(ok?1:0, ok?"":`« ${opts[i]} » ne rimait pas`),700); };
     el.querySelectorAll(".opt").forEach(b=>b.onpointerdown=e=>{ e.preventDefault(); end(+b.dataset.i); });
     const kd=e=>{ const k=+e.key; if(k>=1&&k<=n) end(k-1); }; document.addEventListener("keydown",kd);
-    const loop=now=>{ const el2=(now-t0)/1000; $("tm").style.width=clamp(100-el2/T*100,0,100)+"%"; if(el2>=T){ end(null); return; } raf=requestAnimationFrame(loop); };
-    raf=requestAnimationFrame(loop);
-    return ()=>{ over=true; cancelAnimationFrame(raf); document.removeEventListener("keydown",kd); };
+    return ()=>{ over=true; document.removeEventListener("keydown",kd); };
   },
 };
 // garde des proportions fixes (largeur/hauteur) quelle que soit la taille d'écran
