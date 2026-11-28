@@ -1,41 +1,21 @@
 const REG = {l:"🪊 Pince-sans-rire", r:"🐟 Absurde", u:"🎻 Lyrique", d:"🗑️ Trash"};
 const ORDER = {l:"DOSE !", r:"TRACE !", u:"LA RIME !", d:"VISE !"};
-const SUB = {l:"pause, puis chute", r:"redessine de mémoire", u:"trouve la rime", d:"billard"};
+const SUB = {l:"pause, puis chute", r:"redessine de mémoire", u:"trouve la rime", d:"touche la cible"};
 const PUBLICS = [
   {id:"ehpad", name:"Thé dansant à l'EHPAD", desc:"Vous allez bien vous entendre, ce public est appareillé", w:{l:1.6,r:1,u:1.3,d:1}},
   {id:"bar", name:"Bar à 2h du mat'", desc:"Le pied de micro est à droite, à gauche c'est le narguilé", w:{l:.7,r:.5,u:.5,d:1.7}},
   {id:"rh", name:"Séminaire RH", desc:"#opentolaugh", w:{l:.5,r:1.6,u:.9,d:.35}},
 ];
-const RHYMES = {
-  er:["Verre","Guerre","Cuillère","Dromadaire","Notaire","Sorcière"],
-  ette:["Baguette","Chaussette","Raquette","Crevette","Fourchette","Trompette"],
-  o:["Chapeau","Gâteau","Bateau","Château","Couteau","Vélo"],
-  on:["Camion","Citron","Ballon","Cochon","Bouchon","Melon"],
-  i:["Tapis","Souris","Radis","Kiwi","Colibri","Salsifis"],
-  a:["Chocolat","Panda","Pizza","Koala","Tombola","Cinéma"],
-  e:["Café","Nez","Purée","Bébé","Épée","Fusée"],
-  ique:["Musique","Panique","Brique","Élastique","Afrique","Bique"],
-  iste:["Piste","Artiste","Touriste","Liste","Kyste"],
-  ing:["Parking","Pudding","Smoking","Jogging","Brushing"],
-  u:["Tortue","Laitue","Statue","Massue","Verrue"],
-  ante:["Tante","Menthe","Attente","Pente","Plante"],
-};
 // [mot, registre qui lui va, famille de rime]
 const WORDS = [["Belle-mère","l","er"],["Grand-père","u","er"],["Trottinette","r","ette"],["Raclette","u","ette"],["Impôts","l","o"],
  ["Pigeon","r","on"],["Marathon","l","on"],["Lundi","l","i"],["Mamie","u","i"],["Wi-Fi","r","i"],["Ikea","r","a"],["Opéra","u","a"],
  ["Chat","d","a"],["Poney","r","e"],["Moustique","d","ique"],["Dentiste","d","iste"],["Camping","d","ing"],["Barbecue","d","u"],
  ["Brocante","u","ante"],["Tinder","d","er"]];
 const JOKES = 8;
-// terminaisons écrites de chaque famille de rimes (la plus longue qui correspond est retirée)
-const RH_END={er:["erre","ère","aire"],ette:["ette"],o:["eau","o"],on:["on"],i:["is","i"],a:["at","a"],e:["ée","ez","é"],
-  ique:["ique"],iste:["iste","ste"],ing:["ing"],u:["ue"],ante:["ante","enthe","ente"]};
-const RH_LABEL={er:"-ère",ette:"-ette",o:"-o",on:"-on",i:"-i",a:"-a",e:"-é",ique:"-ique",iste:"-iste",ing:"-ing",u:"-ue",ante:"-ante"};
-const famOf=w=>Object.keys(RHYMES).find(k=>RHYMES[k].includes(w));
-function stem(w){ const f=famOf(w), lw=w.toLowerCase(); const e=(RH_END[f]||[]).filter(x=>lw.endsWith(x)).sort((a,b)=>b.length-a.length)[0]; return (e?lw.slice(0,lw.length-e.length):lw)+"-"; }
 
 let S = {}, PUNCH = "";
 /* ---------- Articles ---------- */
-const FEM=new Set(["Guerre","Cuillère","Sorcière","Baguette","Chaussette","Raquette","Crevette","Fourchette","Trompette","Souris","Pizza","Tombola",
+const FEM=new Set(["Vente","Peau","Vue","Mue","Guerre","Cuillère","Sorcière","Baguette","Chaussette","Raquette","Crevette","Fourchette","Trompette","Souris","Pizza","Tombola",
   "Purée","Épée","Fusée","Musique","Panique","Brique","Bique","Piste","Liste","Tortue","Laitue","Statue","Massue","Verrue","Tante","Menthe","Attente","Pente","Plante"]);
 const ART={"Belle-mère":"la","Grand-père":"le","Trottinette":"la","Raclette":"la","Impôts":"les","Pigeon":"le","Marathon":"le","Lundi":"le","Mamie":"",
   "Wi-Fi":"le","Ikea":"","Opéra":"l'","Chat":"le","Poney":"le","Moustique":"le","Dentiste":"le","Camping":"le","Barbecue":"le","Brocante":"la","Tinder":""};
@@ -45,6 +25,8 @@ const deIndef=w=>w==="Afrique"?"de l'Afrique":"d'"+indef(w);
 const def=w=>{ const a=ART[w]??""; return a===""?w:a==="l'"?"l'"+low(w):a+" "+low(w); };
 const deDef=w=>{ const a=ART[w]??""; return a==="le"?"du "+low(w):a==="les"?"des "+low(w):a==="la"?"de la "+low(w):a==="l'"?"de l'"+low(w):(vowel(w)?"d'":"de ")+w; };
 const SHAPE_ART={"spirale":"une spirale","étoile":"une étoile","cœur":"un cœur","éclair":"un éclair","infini":"l'infini","vague":"une vague","triangle":"un triangle","tasse":"une tasse"};
+// objets vagues quand le dessin est raté : [avec article, nom, féminin]
+const VAGUE=[["un gribouillis","gribouillis",false],["un machin","machin",false],["un bidule","bidule",false],["une chose","chose",true],["une entité","entité",true]];
 const SHAPE_FEM=new Set(["spirale","étoile","vague","tasse"]);
 const que=x=>vowel(x)?"qu'"+x:"que "+x;
 // « mon citron éternel » / « ma tortue éternelle »
@@ -213,200 +195,11 @@ function choose(dir){
   setTimeout(()=>{ S.phase="game"; const g=$("game"); S.cleanup=GAMES[dir](g,{lvl,speed,word,rh},finish); },700);
 }
 
-/* ---------- Mini-jeux : chacun appelle done(note 0..1, détail) ---------- */
-const GAMES={
-  // Pince-sans-rire : 1, 2 ou 3 jauges « ba-dum-tss » d'affilée
-  l(el,{lvl,speed,word},done){
-    const n=lvl+1, notes=[], errs=[]; let k=0, stop=()=>{};
-    const q=d=>d<=1?1-.35*d:Math.max(0,.65-.45*(d-1));
-    const hint=$("hint");
-    const gauge=()=>{
-      const tc=.64+Math.random()*.24, tw=.16, ac0=.1+Math.random()*.34, aw=.11;
-      el.innerHTML=`<div class="drum" id="drum">🥁</div>${n>1?`<div class="gtitle">Jauge ${k+1}/${n}</div>`:""}
-        <div class="legend"><span>← …Tss ! (chute)</span><span>Ba-dum (pause) →</span></div>
-        <div class="bar"><div class="fill" id="gf"></div><div class="zone a" style="left:${(ac0-aw/2)*100}%;width:${aw*100}%"></div>
-        <div class="zone p" style="left:${(tc-tw/2)*100}%;width:${tw*100}%"></div><div class="cursor" id="gc"></div></div>
-        <button class="big" id="go" type="button">${k===0?"Lancer le roulement":"Jauge suivante"} 🥁</button>`;
-      hint.textContent="Appuie sur le bouton, puis tape « Ba-dum » quand le curseur est dans la zone verte";
-      let phase="wait",pos=0,power=0,last=performance.now(),raf,over=false; const v=1.05*speed;
-      const endG=acc=>{ if(over) return; over=true; cancelAnimationFrame(raf); off();
-        const pd=Math.abs(power-tc)/(tw/2), ad=Math.abs(acc-ac0)/(aw/2); notes.push((q(pd)+q(ad))/2); errs.push((power-tc)/(tw/2)); k++;
-        if(k<n) setTimeout(gauge,350); else { const avg=notes.reduce((a,b)=>a+b,0)/n, e=errs.reduce((a,b)=>a+b,0)/n;
-          const pause=e>1?"<br><br>":e<-1?"":avg>=.6?"… ":" "; const q=pick(QUALS);
-          PUNCH=pause==="… "?pick([`${word}… ${q}`,`${word}. Bon. … ${q}`,`J'ai essayé ${def(word)}… ${q}`,`${word}… ${q}, sans plus`]):`${word}${pause}${q}`; done(avg, n>1?`${n} jauges, précision ${Math.round(avg*100)} %`:power>=.99?"Pause interminable…":""); } };
-      const hit=()=>{ const d=$("drum"); d.classList.remove("hit"); void d.offsetWidth; d.classList.add("hit"); };
-      const tap=()=>{ if(over||phase==="wait") return; hit(); if(phase==="power"){ power=pos; phase="back"; SFX.badum(); $("drum").textContent="🥁…"; $("gf").style.width=(power*100)+"%"; hint.textContent="…et tape « Tss ! » sur la zone dorée"; } else { SFX.tss(); $("drum").textContent="🥁💥"; endG(pos); } };
-      const loop=now=>{ const dt=(now-last)/1000; last=now;
-        if(phase==="power"){ pos+=v*dt; if(pos>=1){ pos=1; power=1; phase="back"; $("gf").style.width="100%"; hint.textContent="Trop long ! Rattrape la chute"; } }
-        else { pos-=v*1.35*dt; if(pos<=-.04){ endG(-.04); return; } }
-        $("gc").style.left=(clamp(pos,0,1)*100)+"%"; raf=requestAnimationFrame(loop); };
-      const pd=e=>{ e.preventDefault(); tap(); }, kd=e=>{ if(e.key===" "||e.key==="Enter"){ e.preventDefault(); tap(); } };
-      const off=()=>{ document.removeEventListener("pointerdown",pd); document.removeEventListener("keydown",kd); document.removeEventListener("keydown",kgo); };
-      const go=()=>{ if(phase!=="wait"||over) return; const b=$("go"); if(b) b.remove(); phase="power"; hint.textContent="Tape « Ba-dum » quand le curseur est dans la zone verte";
-        last=performance.now(); raf=requestAnimationFrame(loop);
-        setTimeout(()=>{ if(!over){ document.addEventListener("pointerdown",pd); document.addEventListener("keydown",kd); } },60); };
-      const kgo=e=>{ if(phase==="wait"&&(e.key===" "||e.key==="Enter")){ e.preventDefault(); go(); } };
-      $("go").onclick=go; document.addEventListener("keydown",kgo);
-      stop=()=>{ over=true; cancelAnimationFrame(raf); off(); };
-    };
-    gauge();
-    return ()=>stop();
-  },
-
-  // Lyrique : mémoriser 1, 2 ou 3 sigles, puis les redessiner dans l'ordre
-  r(el,{lvl,speed,word},done){
-    const SH={
-      "spirale":t=>{const r=.06+.36*t,a=t*Math.PI*4;return[.5+r*Math.cos(a),.5+r*Math.sin(a)];},
-      "étoile":poly([...Array(6)].map((_,k)=>{const a=(-90+144*k)*Math.PI/180;return[.5+.42*Math.cos(a),.52+.42*Math.sin(a)];})),
-      "cœur":t=>{const a=t*Math.PI*2,x=16*Math.sin(a)**3,y=13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a);return[.5+x/40,.47-y/40];},
-      "éclair":poly([[.62,.06],[.3,.52],[.58,.5],[.36,.94]]),
-      "infini":t=>{const a=t*Math.PI*2,s=1+Math.sin(a)**2;return[.5+.42*Math.cos(a)/s,.5+.42*Math.sin(a)*Math.cos(a)/s];},
-      "vague":t=>[.08+.84*t,.5+.25*Math.sin(t*Math.PI*3)],
-      "triangle":poly([[.5,.08],[.92,.86],[.08,.86],[.5,.08]]),
-      "tasse":poly([[.1,.2],[.16,.84],[.58,.84],[.62,.66],[.76,.72],[.9,.64],[.93,.48],[.86,.36],[.74,.34],[.64,.4],[.66,.2]]),
-    };
-    const n=lvl+1, names=shuffle(Object.keys(SH)).slice(0,n), tpls=names.map(nm=>[...Array(80)].map((_,i)=>SH[nm](i/79)));
-    el.innerHTML=`<div class="gtitle" id="gt">✍️ Mémorise ${n>1?`ces ${n} symboles`:"ce symbole"}…</div><canvas id="cv"></canvas>`;
-    $("hint").textContent=n>1?"Ils vont disparaître : redessine-les dans l'ordre, un trait chacun":"Il va disparaître : redessine-le de mémoire, d'un seul trait";
-    const cv=$("cv"),ctx=cv.getContext("2d"),dpr=devicePixelRatio||1; fitCanvas(cv,1); const W=cv.clientWidth,H=cv.clientHeight; cv.width=W*dpr; cv.height=H*dpr; ctx.scale(dpr,dpr);
-    const M=1+.4*(n-1), tol=.1;
-    const stroke=(pts,X,Y,S,col,lw)=>{ ctx.strokeStyle=col; ctx.lineWidth=lw; ctx.beginPath(); pts.forEach((p,i)=>{const x=X+p[0]*S,y=Y+p[1]*S; i?ctx.lineTo(x,y):ctx.moveTo(x,y);}); ctx.stroke(); };
-    const side=Math.min(W,H)*.92, ox=(W-side)/2, oy=(H-side)/2;
-    const strokes=[], notes=[]; let cur=null,over=false,memo=true,t0=performance.now(),raf;
-    const norm=arr=>{ const xs=arr.map(p=>p[0]),ys=arr.map(p=>p[1]); const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
-      const s=Math.max(x1-x0,y1-y0)||1,cx=(x0+x1)/2,cy=(y0+y1)/2; return arr.map(p=>[(p[0]-cx)/s+.5,(p[1]-cy)/s+.5]); };
-    const dist=(p,arr)=>Math.min(...arr.map(q=>Math.hypot(p[0]-q[0],p[1]-q[1])));
-    const grade=(tpl,dr)=>{ if(dr.length<5) return 0; const A=norm(tpl),B=norm(dr);
-      const cov=A.filter(p=>dist(p,B)<tol).length/A.length, prec=B.filter(p=>dist(p,A)<tol).length/B.length; return clamp((cov*.6+prec*.4-.15)/.8,0,1); };
-    const draw=now=>{ const el2=(now-t0)/1000; ctx.clearRect(0,0,W,H); ctx.lineCap=ctx.lineJoin="round";
-      if(el2<M){ const cell=Math.min(W/n,H)*.9; tpls.forEach((tp,i)=>{ const X=(W/n)*i+(W/n-cell)/2, Y=(H-cell)/2; stroke(tp,X,Y,cell,"#ffc23d",n>1?7:10);
-          if(n>1){ ctx.fillStyle="#fbeee4"; ctx.font="bold 16px system-ui"; ctx.textAlign="center"; ctx.fillText(i+1,X+cell/2,Y+cell+4); } });
-      }
-      else { if(memo){ memo=false; SFX.tick(); label(); }
-        if(n>1){ const cell=Math.min(W/n,H)*.9; for(let i=0;i<n;i++){ const X=(W/n)*i+(W/n-cell)/2, Y=(H-cell)/2; ctx.fillStyle=i<strokes.length?"rgba(251,238,228,.3)":i===strokes.length?"#ffc23d":"#fbeee4"; ctx.font="bold 16px system-ui"; ctx.textAlign="center"; ctx.fillText(i+1,X+cell/2,Y+cell+4); } }
-        strokes.forEach(s=>stroke(s,ox,oy,side,"rgba(251,238,228,.25)",5)); if(cur) stroke(cur,ox,oy,side,"#fbeee4",6);
-      }
-      raf=requestAnimationFrame(draw); };
-    const label=()=>{ $("gt").textContent=n>1?`🎤 Symbole ${strokes.length+1}/${n}`:"🎤 À toi ! Redessine-le"; };
-    raf=requestAnimationFrame(draw);
-    const end=()=>{ if(over) return; over=true; cancelAnimationFrame(raf);
-      while(notes.length<n) notes.push(grade(tpls[notes.length],strokes[notes.length]||[]));
-      const avg=notes.reduce((a,b)=>a+b,0)/n; const objs=names.map((nm,i)=>notes[i]>=.35?SHAPE_ART[nm]:"un gribouillis"), obj=objs.length>1?objs.slice(0,-1).join(", ")+" et "+objs[objs.length-1]:objs[0], W=cap(def(word));
-      const d=def(word), tpl=[`${W}, c'est comme ${obj}`,`${W} n'a rien à voir avec ${obj}`,`${W} est ${obj} avec un chapeau rigolo`,
-        `On m'a dit ${que(d)} était ${obj}. Je ne l'ai jamais oublié`,`Sans ${obj}, ${d} ne serait rien`,
-        ...(n===1?[`Personne ne parle du lien entre ${d} et ${obj}. Moi si`]:[`Personne ne parle du lien entre ${d}, ${obj}. Moi si`]),`${W} le matin, ${obj} le soir`];
-      if(n===1){ const ok1=notes[0]>=.35, nm=ok1?names[0]:"gribouillis"; tpl.push(`Mon psy dit ${que(d)}, c'est ${poss(nm,ok1&&SHAPE_FEM.has(nm),"intérieur")}`); }
-      PUNCH=pick(tpl)+(avg<.35?pick([", j'ai pas raison ?",", vous voyez ce que je veux dire ?","… Bon. Passons.",", c'était mieux dans ma tête"]):""); done(avg, `Ressemblance : ${Math.round(avg*100)} %`); };
-    const toU=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left-ox)/side,(e.clientY-r.top-oy)/side];};
-    cv.onpointerdown=e=>{ if(over||memo) return; cv.setPointerCapture(e.pointerId); cur=[toU(e)]; };
-    cv.onpointermove=e=>{ if(cur) cur.push(toU(e)); };
-    cv.onpointerup=cv.onpointercancel=()=>{ if(!cur) return; strokes.push(cur); notes.push(grade(tpls[strokes.length-1],cur)); cur=null;
-      if(strokes.length>=n) end(); else { SFX.tick(); label(); } };
-    return ()=>{ over=true; cancelAnimationFrame(raf); };
-  },
-
-  // Trash : billard. Facile = une boule proche ; normal = toucher une boule, la 8 vaut l'ovation ; dur = empocher une boule
-  d(el,{lvl,speed,word},done){
-    const titles=["🎱 Touche la boule","🎱 Vise la 8 !","🎱 Empoche une boule !"];
-    const hints=["Tape pour tirer quand la visée est bonne. En plein centre = ovation",
-      "Boule colorée = rires, la 8 = ovation, rien = bide","Fais tomber une boule dans un trou de coin"];
-    el.innerHTML=`<div class="gtitle">${titles[lvl]}</div><canvas id="cv"></canvas>`;
-    $("hint").textContent=hints[lvl];
-    const cv=$("cv"),ctx=cv.getContext("2d"),dpr=devicePixelRatio||1; fitCanvas(cv,4/5); const W=cv.clientWidth,H=cv.clientHeight; cv.width=W*dpr; cv.height=H*dpr; ctx.scale(dpr,dpr);
-    const u=W/320, R=16*u, r=10*u, B=6*u, P=42*u, L={x:W/2,y:H-24*u};
-    const rx=(m=0)=>R+B+m+Math.random()*(W-2*(R+B+m));
-    let balls=[];
-    if(lvl===0) balls=[{n:3,c:"#d62828",x:rx(),y:H*(.15+Math.random()*.15)}];
-    else if(lvl===1){ balls=[{n:8,c:"#111",x:rx(),y:H*.15+R},{n:3,c:"#d62828",x:0,y:0},{n:2,c:"#1d4ed8",x:0,y:0}];
-      for(const b of balls.slice(1)){ let k=0; do{ b.x=rx(); b.y=H*(.3+Math.random()*.22); k++; } while(k<50&&balls.some(o=>o!==b&&o.x&&Math.hypot(o.x-b.x,o.y-b.y)<2*R+30*u)); } }
-    else balls=[{n:5,c:"#f77f00",x:rx(W*.12),y:H*(.3+Math.random()*.2)}];
-    const pockets=lvl===2?[[B,B],[W-B,B],[B,H-B],[W-B,H-B]]:[];
-    balls.forEach(b=>{b.vx=0;b.vy=0;});
-    let scratch=false,tShot=0,aim=null,cue=null,shot=false,over=false,hitB=null,hitOff=1,potted=false,tHit=0,t0=performance.now(),raf,last=t0;
-    const ball=(x,y,rad,col,n)=>{ ctx.fillStyle=col; ctx.beginPath(); ctx.arc(x,y,rad,0,7); ctx.fill();
-      if(n){ ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(x,y,rad*.48,0,7); ctx.fill(); ctx.fillStyle="#111"; ctx.font=`bold ${rad*.7}px system-ui`; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(n,x,y+1); }
-      ctx.fillStyle="rgba(255,255,255,.35)"; ctx.beginPath(); ctx.arc(x-rad*.35,y-rad*.4,rad*.22,0,7); ctx.fill(); };
-    const loop=now=>{ const dt=Math.min(.033,(now-last)/1000); last=now;
-      if(!shot){ const a=Math.sin((now-t0)/1000*2.4*speed)*1.2; aim={dx:Math.sin(a),dy:-Math.cos(a)}; }
-      ctx.fillStyle="#1f6b3a"; ctx.fillRect(0,0,W,H); ctx.strokeStyle="#5a2a14"; ctx.lineWidth=B*2; ctx.strokeRect(0,0,W,H);
-      pockets.forEach(([x,y])=>{ ctx.fillStyle="#050505"; ctx.beginPath(); ctx.arc(x,y,P,0,7); ctx.fill(); });
-      for(const b of balls){ if(b.gone) continue;
-        if(b.vx||b.vy){ b.x+=b.vx*dt; b.y+=b.vy*dt; const f=Math.pow(.55,dt); b.vx*=f; b.vy*=f;
-          if(pockets.some(([x,y])=>Math.hypot(b.x-x,b.y-y)<P)){ b.gone=true; potted=true; SFX.tick(); resolve(); continue; }
-          if(b.x<R+B){b.x=R+B;b.vx*=-.9;} if(b.x>W-R-B){b.x=W-R-B;b.vx*=-.9;} if(b.y<R+B){b.y=R+B;b.vy*=-.9;} if(b.y>H-R-B){b.y=H-R-B;b.vy*=-.9;}
-          if(pockets.some(([x,y])=>Math.hypot(b.x-x,b.y-y)<P)){ b.gone=true; potted=true; SFX.tick(); resolve(); }
-          if(Math.hypot(b.vx,b.vy)<15*u){ b.vx=b.vy=0; } }
-        if(!b.gone) ball(b.x,b.y,R,b.c,b.n); }
-      if(aim&&!shot){ ctx.strokeStyle="rgba(255,255,255,.7)"; ctx.setLineDash([6,8]); ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(L.x,L.y); ctx.lineTo(L.x+aim.dx*140*u,L.y+aim.dy*140*u); ctx.stroke(); ctx.setLineDash([]); }
-      if(!shot) ball(L.x,L.y,r,"#f5f5f0");
-      if(cue){ const f=Math.pow(.55,dt); cue.vx*=f; cue.vy*=f;
-        // sous-pas : la blanche n'avance jamais de plus d'un demi-rayon à la fois, pour ne pas traverser une boule
-        const steps=Math.max(1,Math.ceil(Math.hypot(cue.vx,cue.vy)*dt/(r*.5)));
-        for(let st=0;st<steps&&cue;st++){ cue.x+=cue.vx*dt/steps; cue.y+=cue.vy*dt/steps;
-          if(cue.x<r+B){cue.x=r+B;cue.vx*=-.9;} if(cue.x>W-r-B){cue.x=W-r-B;cue.vx*=-.9;} if(cue.y<r+B){cue.y=r+B;cue.vy*=-.9;} if(cue.y>H-r-B){cue.y=H-r-B;cue.vy*=-.9;}
-          if(pockets.some(([x,y])=>Math.hypot(cue.x-x,cue.y-y)<P)){ scratch=true; cue=null; SFX.awkward(); resolve(); break; }
-          const h=balls.find(b=>!b.gone&&Math.hypot(b.x-cue.x,b.y-cue.y)<R+r);
-          if(h){ const dd=Math.hypot(h.x-cue.x,h.y-cue.y)||1, nx=(h.x-cue.x)/dd, ny=(h.y-cue.y)/dd;
-            const vrel=(cue.vx-h.vx)*nx+(cue.vy-h.vy)*ny;
-            cue.x=h.x-nx*(R+r); cue.y=h.y-ny*(R+r);
-            if(vrel>0){ const k=hitB?1:1.15; cue.vx-=vrel*nx; cue.vy-=vrel*ny; h.vx+=vrel*nx*k; h.vy+=vrel*ny*k; SFX.tick();
-              if(!hitB){ const sp=Math.hypot(cue.vx+vrel*nx,cue.vy+vrel*ny)||1; hitOff=Math.abs(((cue.vx+vrel*nx)*ny-(cue.vy+vrel*ny)*nx)/sp);
-                hitB=h; tHit=now; if(lvl<2) setTimeout(resolve,650); } } } }
-        if(cue){ if(Math.hypot(cue.vx,cue.vy)<10*u){ cue.vx=cue.vy=0; }
-          ball(cue.x,cue.y,r,"#f5f5f0");
-          if(!hitB&&(Math.hypot(cue.vx,cue.vy)<60*u||now-tShot>2500)) resolve(); } }
-      if(lvl===2&&hitB&&!potted&&(now-tHit>3500||(hitB.vx===0&&hitB.vy===0&&now-tHit>300))) resolve();
-      if(over) return; raf=requestAnimationFrame(loop); };
-    raf=requestAnimationFrame(loop);
-    let resolved=false;
-    function resolve(){ if(resolved) return; resolved=true; setTimeout(()=>{ over=true; cancelAnimationFrame(raf);
-      const P=e=>PUNCH=pick([`${word} ${e}`,`${word}, si vous voyez ce que je veux dire ${e}`,`Ah, ${def(word)}… ${e}`,`Parlons ${deDef(word)} ${e}`]);
-      if(scratch) return P("😈😈😈"),done(0,"Faute : la blanche est tombée dans un trou");
-      if(!hitB) return P("😇"),done(0,"Aucune boule touchée : bide");
-      if(lvl===0) return P(hitOff<.35?"🤤":"😏"),done(hitOff<.35?1:.7, hitOff<.35?"En plein centre !":"Touchée, de biais");
-      if(lvl===1) return P(hitB.n===8?"🤤":"😏"),hitB.n===8?(SFX.boom(),done(1,"La 8 ! La salle explose")):done(.7,`La ${hitB.n} : ça passe`);
-      return P(potted?"🤤":"😉"),potted?(SFX.boom(),done(1,"Empochée ! La salle explose")):done(.4,"Touchée, mais pas empochée"); }, lvl===2?400:0); }
-    const fire=()=>{ if(!aim||shot||over) return; shot=true; SFX.swish(); cue={x:L.x,y:L.y,vx:aim.dx*1100*u,vy:aim.dy*1100*u}; tShot=performance.now(); };
-    const pd=e=>{ e.preventDefault(); fire(); }, kd=e=>{ if(e.key===" "||e.key==="Enter"){ e.preventDefault(); fire(); } };
-    setTimeout(()=>{ document.addEventListener("pointerdown",pd); document.addEventListener("keydown",kd); },60);
-    return ()=>{ over=true; cancelAnimationFrame(raf); document.removeEventListener("pointerdown",pd); document.removeEventListener("keydown",kd); };
-  },
-
-  // Absurde : 2, 4 ou 6 mots, un seul rime avec le setup
-  u(el,{lvl,speed,word,rh},done){
-    const n=[2,4,6][lvl], good=pick(RHYMES[rh]), bad=[], seen=new Set([stem(good)]);
-    for(const k of shuffle(Object.keys(RHYMES).filter(k=>k!==rh))){ if(bad.length>=n-1) break; const c=shuffle(RHYMES[k]).find(w=>!seen.has(stem(w))); if(c){ bad.push(c); seen.add(stem(c)); } }
-    const opts=shuffle([good,...bad]); let over=false;
-    el.innerHTML=`<div class="gtitle">Trouve le début du mot qui rime en ${RH_LABEL[rh]}</div><div class="setup">${word}… 🎵</div>
-      <div class="opts">${opts.map((o,i)=>`<button class="opt" id="opt-${i}" data-i="${i}">${stem(o)}</button>`).join("")}</div>`;
-    $("hint").textContent=`Un seul début forme un mot qui rime (touches 1-${n})`;
-    const end=i=>{ if(over) return; over=true;
-      el.querySelectorAll(".opt").forEach((b,j)=>{ if(opts[j]===good){ b.classList.add("ok"); b.textContent=good; } else if(j===i){ b.classList.add("ko"); b.textContent=opts[j]; } });
-      const ok=i!=null&&opts[i]===good;
-      const w2=i==null?"rien":opts[i];
-      // deux vers : le setup finit le premier, la rime finit le second
-      const d=def(word), lw=(ART[word]??"")===""?word:low(word), iw=indef(w2), mw=i==null?"rien":low(w2);
-      PUNCH=ok?pick([
-          `Ô divine splendeur ${deDef(word)},<br>Tu as l'éclat ${deIndef(w2)} !`,
-          `${word}, ${lw}, ${lw}…<br>N'es-tu que l'ombre ${deIndef(w2)} ?`,
-          `À la gloire ${deDef(word)},<br>J'invoque le courroux ${deIndef(w2)}`,
-          `Mon amour, ô ${lw},<br>Je t'offre ${iw}`,
-          `Le soir tombe sur ${d},<br>L'aube se lève sur ${iw}`,
-          `J'ai traversé les mers pour ${d},<br>Je n'ai trouvé ${que(iw)}`,
-          `Qu'on grave dans le marbre ${d},<br>Pour l'éternité, ${iw}`,
-          `Ô muse, chante ${d},<br>Chante aussi ${iw} !`])
-        :pick([`${word} tralala ${mw}`,`Non attendez… ${lw}… euh… ${mw} ?`,`J'ai vérifié : ${lw} rime avec ${mw}`,`C'est de la poésie : ${lw}… ${mw}`]);
-      setTimeout(()=>done(ok?1:0, ok?"":`« ${opts[i]} » ne rimait pas`),700); };
-    el.querySelectorAll(".opt").forEach(b=>b.onpointerdown=e=>{ e.preventDefault(); end(+b.dataset.i); });
-    const kd=e=>{ const k=+e.key; if(k>=1&&k<=n) end(k-1); }; document.addEventListener("keydown",kd);
-    return ()=>{ over=true; document.removeEventListener("keydown",kd); };
-  },
-};
+/* ---------- Mini-jeux : un fichier par angle dans assets/stand-upper-simulator/, chacun appelle done(note 0..1, détail) ---------- */
+const GAMES={};
 // garde des proportions fixes (largeur/hauteur) quelle que soit la taille d'écran
 function fitCanvas(cv,ratio){ const W0=cv.clientWidth,H0=cv.clientHeight; let w=W0,h=w/ratio; if(h>H0){ h=H0; w=h*ratio; }
   cv.style.flex="none"; cv.style.width=Math.floor(w)+"px"; cv.style.height=Math.floor(h)+"px"; cv.style.alignSelf="center"; }
-function poly(pts){ const segs=[]; let tot=0; for(let i=1;i<pts.length;i++){ const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]); segs.push(l); tot+=l; }
-  return t=>{ let d=t*tot; for(let i=0;i<segs.length;i++){ if(d<=segs[i]||i===segs.length-1){ const k=segs[i]?Math.min(1,d/segs[i]):0; return[pts[i][0]+(pts[i+1][0]-pts[i][0])*k,pts[i][1]+(pts[i+1][1]-pts[i][1])*k]; } d-=segs[i]; } }; }
 
 /* ---------- Réaction du public ---------- */
 function finish(note,detail=""){
