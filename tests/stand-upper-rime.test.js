@@ -1,6 +1,6 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const { RHYMES, VALID, RH_LABEL, famOf, stem, fakeRhyme, pickOptions } = require('../assets/stand-upper-simulator/rime.js');
+const { RHYMES, VALID, RH_LABEL, famOf, stem, fakeRhyme, pickOptions, fadeLeft, FADE_MS } = require('../assets/stand-upper-simulator/rime.js');
 
 describe('stem', () => {
   test('removes the written rhyme ending, the longest one first', () => {
@@ -58,5 +58,18 @@ describe('fakeRhyme', () => {
     assert.equal(fakeRhyme('Cochon', 'Verre'), 'cocherre');
     assert.equal(fakeRhyme('Camion', 'Chapeau'), 'camieau');
     assert.equal(fakeRhyme('Parking', 'Tante'), 'parkante');
+  });
+});
+
+describe('fadeLeft', () => {
+  test('suggestions are fully visible at first and gone after about 7 seconds', () => {
+    assert.equal(FADE_MS, 7000);
+    assert.equal(fadeLeft(0), 1);
+    assert.ok(fadeLeft(3500) > 0.5);
+    assert.equal(fadeLeft(7000), 0);
+    assert.equal(fadeLeft(9000), 0);
+  });
+  test('the fade never goes back up', () => {
+    for (let t = 0; t < 7000; t += 100) assert.ok(fadeLeft(t + 100) <= fadeLeft(t));
   });
 });
