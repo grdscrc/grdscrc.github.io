@@ -10,55 +10,26 @@ jobs:
 
     steps:
     - name: Checkout repo
-      uses: actions/checkout@v3
+      uses: actions/checkout@v4
 
     - name: Install Node.js
-      uses: actions/setup-node@v3
+      uses: actions/setup-node@v4
       with:
         node-version: '20'
 
-    - name: Install Puppeteer
-      run: |
-        npm init -y
-        npm install puppeteer
-        sudo apt-get install -y xvfb
+    - name: Install dependencies
+      run: npm ci
 
     - name: Local server
-      run: |
-        npm install -g serve
-        mkdir -p public
-        nohup xvfb-run --auto-servernum serve . -l 8080 &
+      run: npx serve -p 8080 . &
 
+    - name: Wait for server
+      run: npx wait-on http://localhost:8080 --timeout 10000
+
+    # Same script as the integration tests: fails on a 404, missing content
+    # or more than one page, so a broken PDF is never committed.
     - name: Generate PDF
-      run: |
-        cat > export.js << 'EOF'
-        const puppeteer = require('puppeteer');
-
-        (async () => {
-          const browser = await puppeteer.launch({
-            args: ['--no-sandbox', '--disable-setuid-sandbox']
-          });
-          const pageFr = await browser.newPage();
-          await pageFr.goto('http://localhost:8080', { waitUntil: 'networkidle0' });
-          await pageFr.pdf({
-            path: 'public/resume-cv-IgorDescayrac.pdf',
-            format: 'A4',
-            printBackground: true,
-            margin: { top: '1cm', bottom: '1cm', left: '1cm', right: '1cm' }
-          });
-          const pageEn = await browser.newPage();
-          await pageEn.goto('http://localhost:8080/english/', { waitUntil: 'networkidle0' });
-          await pageEn.pdf({
-            path: 'public/resume-cv-IgorDescayrac-en.pdf',
-            format: 'A4',
-            printBackground: true,
-            margin: { top: '1cm', bottom: '1cm', left: '1cm', right: '1cm' }
-          });
-          await browser.close();
-        })();
-        EOF
-
-        node export.js
+      run: node integration/pdf.js public http://localhost:8080
 
     - name: Upload PDF
       run: |
