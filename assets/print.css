@@ -1,25 +1,37 @@
+/*
+ * Print: one sheet, no forced height.
+ * Forcing html/.page to 29.7cm while @page has margins makes the block taller
+ * than the printable area, which spills an empty second page. Instead, print
+ * edge-to-edge (margin: 0, the .page padding provides the inner margins) and
+ * let the content define its own height.
+ */
 @page {
   size: A4;
-  margin: 1cm;
+  margin: 0;
 }
 
-html {
-  background-color: transparent;
-  height: 29.7cm;
-  width: 21cm;
+html,
+body {
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  background: var(--paper);
+  box-shadow: none;
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
 }
 
 body {
-  background-color: transparent;
-  padding: 0;
-  box-shadow: none;
-  -webkit-print-color-adjust:exact !important;
-  print-color-adjust:exact !important;
+  display: block;
 }
 
 .page {
   box-shadow: none;
-  height: 29.7cm;
-  width: 21cm;
+  width: auto;
+  max-width: none;
+  height: auto;
+  overflow: visible;
   margin: 0;
 }
