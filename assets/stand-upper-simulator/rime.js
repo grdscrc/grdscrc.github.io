@@ -30,6 +30,10 @@ function stem(w){ const f=famOf(w), lw=w.toLowerCase(); const e=(RH_END[f]||[]).
 // mauvaise rime forcée : le début choisi + la terminaison écrite du bon mot (marath- pour « verre » → « maratherre »)
 function fakeRhyme(chosen,good){ const g=good.toLowerCase(); return stem(chosen).slice(0,-1)+g.slice(stem(good).length-1); }
 
+// visibilité des suggestions (1 → 0) après t ms : un fondu lent, qui s'accélère vers la fin
+const FADE_MS=7000;
+function fadeLeft(t){ const x=Math.min(1,Math.max(0,t/FADE_MS)); return 1-x*x; }
+
 function pickOptions(rh,n,rng=Math.random){
   const sh=a=>{ a=[...a]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
   const good=sh(VALID[rh])[0], okStems=new Set(VALID[rh].map(stem)), bad=[], seen=new Set([stem(good)]);
@@ -39,12 +43,12 @@ function pickOptions(rh,n,rng=Math.random){
 }
 
 if(typeof GAMES!=="undefined") GAMES.u=function(el,{lvl,speed,word,rh},done){
-  const n=[2,4,6][lvl], {good,opts}=pickOptions(rh,n); let over=false;
+  const n=[2,4,6][lvl], {good,opts}=pickOptions(rh,n); let over=false, raf=0; const t0=performance.now();
   el.innerHTML=`<div class="gtitle">Trouve le début du mot qui rime en ${RH_LABEL[rh]}</div><div class="setup">${word}… 🎵</div>
-    <div class="opts">${opts.map((o,i)=>`<button class="opt" id="opt-${i}" data-i="${i}">${stem(o)}</button>`).join("")}</div>`;
+    <div class="opts">${opts.map((o,i)=>`<button class="opt" id="opt-${i}" data-i="${i}" aria-label="${i+1}"><i class="num">${i+1}</i><span class="txt">${stem(o)}</span></button>`).join("")}</div>`;
   $("hint").textContent=`Un seul début forme un mot qui rime (touches 1-${n})`;
-  const end=i=>{ if(over) return; over=true;
-    el.querySelectorAll(".opt").forEach((b,j)=>{ if(opts[j]===good){ b.classList.add("ok"); b.textContent=good; } else if(j===i){ b.classList.add("ko"); b.textContent=opts[j]; } });
+  const end=i=>{ if(over) return; over=true; cancelAnimationFrame(raf); const box=el.querySelector(".opts"); if(box) box.style.setProperty("--fade",1);
+    el.querySelectorAll(".opt").forEach((b,j)=>{ if(opts[j]===good){ b.classList.add("ok"); b.querySelector(".txt").textContent=good; } else if(j===i){ b.classList.add("ko"); b.querySelector(".txt").textContent=opts[j]; } });
     const ok=i!=null&&opts[i]===good;
     const w2=i==null?"rien":opts[i];
     // deux vers : le setup finit le premier, la rime finit le second
@@ -59,10 +63,13 @@ if(typeof GAMES!=="undefined") GAMES.u=function(el,{lvl,speed,word,rh},done){
         `Qu'on grave dans le marbre ${d},<br>Pour l'éternité, ${iw}`,
         `Ô muse, chante ${d},<br>Chante aussi ${iw} !`])}</span>`
       :pick([`${word} tralala ${mw}`,`Non attendez… ${lw}… euh… ${mw} ?`,`J'ai vérifié : ${lw} rime avec ${mw}`,`C'est de la poésie : ${lw}… ${mw}`]);
-    setTimeout(()=>done(ok?1:0, ok?"":`« ${opts[i]} » ne rimait pas`),700); };
+    setTimeout(()=>done(ok?1:0, ok?"":i==null?"Trop tard : les mots se sont envolés":`« ${opts[i]} » ne rimait pas`),700); };
+  // les lettres des suggestions s'effacent peu à peu (les cases et leurs numéros restent) ; au bout de FADE_MS elles ont disparu et la rime est ratée
+  const fade=now=>{ if(over) return; const f=fadeLeft(now-t0); el.querySelector(".opts").style.setProperty("--fade",f); if(f<=0){ end(null); return; } raf=requestAnimationFrame(fade); };
+  raf=requestAnimationFrame(fade);
   el.querySelectorAll(".opt").forEach(b=>b.onpointerdown=e=>{ e.preventDefault(); end(+b.dataset.i); });
   const kd=e=>{ const k=+e.key; if(k>=1&&k<=n) end(k-1); }; document.addEventListener("keydown",kd);
-  return ()=>{ over=true; document.removeEventListener("keydown",kd); };
+  return ()=>{ over=true; cancelAnimationFrame(raf); document.removeEventListener("keydown",kd); };
 };
 
-if(typeof module!=="undefined"&&module.exports) module.exports={RHYMES, VALID, RH_LABEL, famOf, stem, fakeRhyme, pickOptions};
+if(typeof module!=="undefined"&&module.exports) module.exports={RHYMES, VALID, RH_LABEL, famOf, stem, fakeRhyme, pickOptions, fadeLeft, FADE_MS};
