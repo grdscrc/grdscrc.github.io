@@ -47,7 +47,7 @@ if(typeof GAMES!=="undefined") GAMES.u=function(el,{lvl,speed,word,rh},done){
   el.innerHTML=`<div class="gtitle">Trouve le début du mot qui rime en ${RH_LABEL[rh]}</div><div class="setup">${word}… 🎵</div>
     <div class="opts">${opts.map((o,i)=>`<button class="opt" id="opt-${i}" data-i="${i}">${stem(o)}</button>`).join("")}</div>`;
   $("hint").textContent=`Un seul début forme un mot qui rime (touches 1-${n})`;
-  const end=i=>{ if(over) return; over=true; cancelAnimationFrame(raf); const box=el.querySelector(".opts"); if(box) box.style.opacity=1;
+  const end=i=>{ if(over) return; over=true; cancelAnimationFrame(raf); const box=el.querySelector(".opts"); if(box) box.style.setProperty("--fade",1);
     el.querySelectorAll(".opt").forEach((b,j)=>{ if(opts[j]===good){ b.classList.add("ok"); b.textContent=good; } else if(j===i){ b.classList.add("ko"); b.textContent=opts[j]; } });
     const ok=i!=null&&opts[i]===good;
     const w2=i==null?"rien":opts[i];
@@ -64,8 +64,8 @@ if(typeof GAMES!=="undefined") GAMES.u=function(el,{lvl,speed,word,rh},done){
         `Ô muse, chante ${d},<br>Chante aussi ${iw} !`])}</span>`
       :pick([`${word} tralala ${mw}`,`Non attendez… ${lw}… euh… ${mw} ?`,`J'ai vérifié : ${lw} rime avec ${mw}`,`C'est de la poésie : ${lw}… ${mw}`]);
     setTimeout(()=>done(ok?1:0, ok?"":i==null?"Trop tard : les mots se sont envolés":`« ${opts[i]} » ne rimait pas`),700); };
-  // les suggestions s'effacent peu à peu ; au bout de FADE_MS elles ont disparu et la rime est ratée
-  const fade=now=>{ if(over) return; const f=fadeLeft(now-t0); el.querySelector(".opts").style.opacity=f; if(f<=0){ end(null); return; } raf=requestAnimationFrame(fade); };
+  // les lettres des suggestions s'effacent peu à peu (les cases restent) ; au bout de FADE_MS elles ont disparu et la rime est ratée
+  const fade=now=>{ if(over) return; const f=fadeLeft(now-t0); el.querySelector(".opts").style.setProperty("--fade",f); if(f<=0){ end(null); return; } raf=requestAnimationFrame(fade); };
   raf=requestAnimationFrame(fade);
   el.querySelectorAll(".opt").forEach(b=>b.onpointerdown=e=>{ e.preventDefault(); end(+b.dataset.i); });
   const kd=e=>{ const k=+e.key; if(k>=1&&k<=n) end(k-1); }; document.addEventListener("keydown",kd);
