@@ -1,9 +1,11 @@
 /* Stand-upper Simulator : mini-jeu de la cible (🗑️ Trash)
    Le micro 🎤 part du bas, la visée balaie un angle de 90° tourné vers la cible ; il rebondit sur les murs puis s'arrête.
-   Trois lancers : le micro repart de là où il s'est arrêté. Cible 🎯 touchée → 🙈/🙉 ; bombe 💣 touchée → 💀, échec immédiat.
+   Trois lancers : le micro repart de là où il s'est arrêté. Cible 🎯 touchée → 🙉🙈🙊 en alternance ; bombe 💣 touchée → 💀, échec immédiat.
    Normal : la cible seule. Difficile : la cible et trois bombes. */
 
 const THROWS=3;
+// cible touchée : les trois singes défilent à tour de rôle
+const MONKEYS=["🙉","🙈","🙊"];
 // départ du micro (fractions du terrain) ; aucune bombe ne barre la ligne droite départ → cible : il existe toujours un tir direct
 const START={x:.5,y:.95};
 function segDist(p,a,b){ const ax=a.x,ay=a.y*1.25,bx=b.x,by=b.y*1.25,px=p.x,py=p.y*1.25, vx=bx-ax,vy=by-ay;
@@ -52,12 +54,12 @@ if(typeof GAMES!=="undefined") GAMES.d=function(el,{lvl,speed,word},done){
       for(let st=0;st<steps&&mic;st++){ mic.x+=mic.vx*dt/steps; mic.y+=mic.vy*dt/steps;
         if(mic.x<r){mic.x=r;mic.vx*=-1;} if(mic.x>W-r){mic.x=W-r;mic.vx*=-1;} if(mic.y<r){mic.y=r;mic.vy*=-1;} if(mic.y>H-r){mic.y=H-r;mic.vy*=-1;}
         const o=items.find(o=>Math.hypot(o.x-mic.x,o.y-mic.y)<o.rad+r);
-        if(o){ hit=o.kind; off=Math.hypot(o.x-mic.x,o.y-mic.y)/(o.rad+r); flash={o,e:o.kind==="bomb"?"💀":pick(["🙈","🙉"])};
+        if(o){ hit=o.kind; off=Math.hypot(o.x-mic.x,o.y-mic.y)/(o.rad+r); flash={o,e:o.kind==="bomb"?"💀":null};
           if(o.kind==="bomb") SFX.boom(); else SFX.tick(); pos.x=mic.x; pos.y=mic.y; mic=null; resolve(); } }
       if(mic&&(Math.hypot(mic.vx,mic.vy)<25*u||now-tShot>4000)){ pos.x=mic.x; pos.y=mic.y; mic=null; throws--;
         if(throws<=0) resolve(); else { left(throws); tAim=now; } } }
     emo("🎤",mic?mic.x:pos.x,mic?mic.y:pos.y,r*2.4);
-    if(flash) emo(flash.e,flash.o.x,flash.o.y,flash.o.rad*2.6);
+    if(flash) emo(flash.e||MONKEYS[Math.floor(now/220)%3],flash.o.x,flash.o.y,flash.o.rad*2.6);
     if(over) return; raf=requestAnimationFrame(loop); };
   raf=requestAnimationFrame(loop);
   let resolved=false;
@@ -69,4 +71,4 @@ if(typeof GAMES!=="undefined") GAMES.d=function(el,{lvl,speed,word},done){
   return ()=>{ over=true; cancelAnimationFrame(raf); document.removeEventListener("pointerdown",pd); document.removeEventListener("keydown",kd); };
 };
 
-if(typeof module!=="undefined"&&module.exports) module.exports={THROWS, START, segDist, placeItems, aimDir, targetOutcome};
+if(typeof module!=="undefined"&&module.exports) module.exports={THROWS, MONKEYS, START, segDist, placeItems, aimDir, targetOutcome};
