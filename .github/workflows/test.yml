@@ -40,3 +40,6 @@ jobs:
 
     - name: Run A4 overflow tests
       run: node integration/a4-overflow.js
+
+    - name: Run PDF tests (1 A4 page, FR + EN)
+      run: node integration/pdf.js
