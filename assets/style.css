@@ -213,6 +213,10 @@ body {
     color: var(--ink);
 }
 
+.job-title {
+    font-weight: 300;
+}
+
 .job-meta {
     display: flex;
     align-items: center;
@@ -333,7 +337,7 @@ body {
     margin-bottom: 4px;
     display: flex;
     align-items: baseline;
-    gap: 6px;
+    justify-content: space-between;
 }
 
 .lang-name {
@@ -348,9 +352,17 @@ body {
 
 /* HOBBIES */
 .hobbies-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 32px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px 0;
+}
+
+.hobby-item:nth-child(4) {
+    grid-column: span 2;
+}
+
+.hobby-item:nth-child(5) {
+    grid-column: 3;
 }
 
 .hobby-item {
