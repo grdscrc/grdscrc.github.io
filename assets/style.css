@@ -213,6 +213,10 @@ body {
     color: var(--ink);
 }
 
+.job-title {
+    font-weight: 300;
+}
+
 .job-meta {
     display: flex;
     align-items: center;
