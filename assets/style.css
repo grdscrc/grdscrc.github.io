@@ -227,7 +227,7 @@ body {
     font-family: 'DM Mono', monospace;
     font-size: 10px;
     color: var(--muted);
-    letter-spacing: 1px;
+    letter-spacing: 0;
 }
 
 .job-location {
